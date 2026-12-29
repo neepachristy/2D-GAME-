@@ -68,17 +68,21 @@ window.App.LEVELS = [
     ],
   },
   {
-    name: 'Western Squall',
+    name: 'Forked Tides',
     targetHeading: 45,
     targetTilt: -32,
-    headingTolerance: 6.5,
-    tiltTolerance: 3.5,
+    headingTolerance: 6,
+    tiltTolerance: 3,
     timeLimit: 32,
     driftHeading: 10,
     driftTilt: -4.5,
     disableStorms: false,
     lockHighFriction: false,
-    dualGales: true, // Alternates Western Squall (270°) & Eastern Gale (90°)
+    dualGales: true,
+    frictionZones: [
+      { start: 0.22, end: 0.44, highFriction: false },
+      { start: 0.62, end: 0.82, highFriction: false },
+    ],
     obstacles: [
       { t: 0.22, lane: 0, type: 'rock' },
       { t: 0.44, lane: 2, type: 'rock' },
