@@ -80,7 +80,16 @@ window.App.updatePhysics = function updatePhysics(state, input, dt) {
 
   // Wind push vector projected onto tilt & heading
   const windRad = (state.windDirection * Math.PI) / 180;
-  const windForce = (state.stormIntensity * 12 + state.gustStrength * 22);
+  let windForce = (state.stormIntensity * 12 + state.gustStrength * 22);
+  // Safe corridor through the Tempest Eye: cap peak pull & calm center lane
+  const inTempestEyeCorridor =
+    level.tempestEye && state.cargoProgress >= 0.36 && state.cargoProgress <= 0.64;
+  if (level.tempestEye) {
+    windForce = Math.min(windForce, 18);
+    if (inTempestEyeCorridor && state.lane === 1) {
+      windForce *= 0.45;
+    }
+  }
   const windTiltPush = Math.sin(windRad) * windForce;
   const windHeadingPush = Math.cos(windRad) * windForce * 0.6;
 

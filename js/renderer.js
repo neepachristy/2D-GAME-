@@ -220,6 +220,22 @@ window.App.Renderer = class Renderer {
     // Draw nautical obstacles (rocks & buoys) along the switchback lanes
     const level = window.App.getLevel(state.levelIndex);
     if (level.tempestEye) {
+      // Safe corridor highlight along the center lane through the Tempest Eye
+      const safePts = this._getSwitchbackPoints(width, height, { ...state, lane: 1 });
+      ctx.save();
+      ctx.beginPath();
+      for (let i = 0; i <= 20; i++) {
+        const t = 0.36 + (i / 20) * (0.64 - 0.36);
+        const sp = this._samplePolyline(safePts, t);
+        if (i === 0) ctx.moveTo(sp.x, sp.y);
+        else ctx.lineTo(sp.x, sp.y);
+      }
+      ctx.strokeStyle = 'rgba(45, 212, 191, 0.28)';
+      ctx.lineWidth = 20;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+      ctx.restore();
+
       ctx.save();
       ctx.translate(width * 0.5, height * 0.24);
       for (let i = 0; i < 3; i++) {
