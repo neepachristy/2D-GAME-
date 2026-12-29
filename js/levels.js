@@ -68,14 +68,17 @@ window.App.LEVELS = [
     ],
   },
   {
-    name: 'Steep Ascent',
+    name: 'Western Squall',
     targetHeading: 45,
     targetTilt: -32,
-    headingTolerance: 6,
-    tiltTolerance: 3,
-    timeLimit: 28,
-    driftHeading: 12,
-    driftTilt: -5,
+    headingTolerance: 6.5,
+    tiltTolerance: 3.5,
+    timeLimit: 32,
+    driftHeading: 10,
+    driftTilt: -4.5,
+    disableStorms: false,
+    lockHighFriction: false,
+    dualGales: true, // Alternates Western Squall (270°) & Eastern Gale (90°)
     obstacles: [
       { t: 0.22, lane: 0, type: 'rock' },
       { t: 0.44, lane: 2, type: 'rock' },
@@ -83,10 +86,9 @@ window.App.LEVELS = [
       { t: 0.84, lane: 0, type: 'rock' },
     ],
     collectibles: [
-      { t: 0.15, lane: 2 },
-      { t: 0.35, lane: 1 },
-      { t: 0.56, lane: 0 },
-      { t: 0.78, lane: 2 },
+      { t: 0.2, lane: 2 },
+      { t: 0.52, lane: 0 },
+      { t: 0.8, lane: 1 },
     ],
   },
   {

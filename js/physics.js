@@ -42,8 +42,15 @@ window.App.updatePhysics = function updatePhysics(state, input, dt) {
     if (state.weatherTimer <= 0) {
       if (state.weatherState === 'CLEAR') {
         state.weatherState = 'WARNING';
-        state.weatherTimer = 4.5;
-        state.windDirection = normalizeHeading(state.windDirection + 55 + Math.random() * 90);
+        state.weatherTimer = 4.0;
+        if (level.dualGales) {
+          // Alternate between Western Squall (270°) and Eastern Gale (90°)
+          state.windDirection = Math.abs(state.windDirection - 270) < 40 ? 90 : 270;
+          state.stormName = state.windDirection === 270 ? 'WESTERN SQUALL' : 'EASTERN GALE';
+        } else {
+          state.windDirection = normalizeHeading(state.windDirection + 55 + Math.random() * 90);
+          state.stormName = '';
+        }
       } else if (state.weatherState === 'WARNING') {
         state.weatherState = 'ACTIVE';
         state.weatherTimer = 7.5;
@@ -192,10 +199,12 @@ window.App.updatePhysics = function updatePhysics(state, input, dt) {
           : 1.0;
 
   const baseRouteSpeed = 0.14;
+  // Connect storm wind & gusts directly to cargo movement speed (fair drag/boost)
+  const windCargoFactor = 1 - state.stormIntensity * 0.18 - state.gustStrength * 0.14;
   const targetCargoSpeed =
     headingDir !== 0
-      ? headingDir * baseRouteSpeed * frictionMul * stabilitySpeedFactor
-      : 0.03 * stabilitySpeedFactor;
+      ? headingDir * baseRouteSpeed * frictionMul * stabilitySpeedFactor * windCargoFactor
+      : 0.03 * stabilitySpeedFactor * windCargoFactor;
 
   const speedSmooth = 1 - Math.exp(-6 * dt);
   state.cargoSpeed += (targetCargoSpeed - state.cargoSpeed) * speedSmooth;

@@ -350,7 +350,10 @@ window.App.Renderer = class Renderer {
     ctx.font = 'bold 11px ui-monospace, monospace';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillText(`STORM: ${state.weatherState}`, badgeX + 48, badgeY + 15);
+    const stormTitle = state.stormName && state.weatherState !== 'CLEAR'
+      ? state.stormName
+      : `STORM: ${state.weatherState}`;
+    ctx.fillText(stormTitle, badgeX + 48, badgeY + 15);
 
     ctx.fillStyle = 'rgba(226, 232, 240, 0.8)';
     ctx.font = '10px ui-monospace, monospace';
