@@ -1,10 +1,9 @@
-import { LEVELS } from './levels.js';
-import { GameMode, headingToCardinal } from './state.js';
-
 /**
  * DOM UI controller for HUD readouts, title screen, level select, and overlays.
  */
-export class UIController {
+window.App = window.App || {};
+
+window.App.UIController = class UIController {
   constructor() {
     this.elLevel = document.getElementById('hud-level');
     this.elScore = document.getElementById('hud-score');
@@ -45,7 +44,7 @@ export class UIController {
     this.elTime.textContent = `${Math.max(0, state.timeRemaining).toFixed(1)}s`;
 
     const hdg = Math.round(state.heading) % 360;
-    this.elReadoutHeading.textContent = `${String(hdg).padStart(3, '0')}° ${headingToCardinal(hdg)}`;
+    this.elReadoutHeading.textContent = `${String(hdg).padStart(3, '0')}° ${window.App.headingToCardinal(hdg)}`;
     const curPrefix = state.tilt > 0 ? '+' : '';
     this.elReadoutTilt.textContent = `${curPrefix}${state.tilt.toFixed(1)}°`;
     this.elReadoutLock.style.width = `${Math.round(state.lockProgress * 100)}%`;
@@ -68,7 +67,7 @@ export class UIController {
 
   renderLevelSelect(unlockedLevel) {
     this.elLevelGrid.innerHTML = '';
-    LEVELS.forEach((lvl, idx) => {
+    window.App.LEVELS.forEach((lvl, idx) => {
       const unlocked = idx <= unlockedLevel;
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -91,6 +90,7 @@ export class UIController {
   }
 
   updateOverlay(state, levelName = '') {
+    const { GameMode } = window.App;
     if (state.mode === GameMode.PLAYING) {
       this.elOverlay.classList.add('hidden');
       return;
@@ -131,16 +131,23 @@ export class UIController {
         this.elBtnRoutes.classList.remove('hidden');
         break;
       case GameMode.GAME_OVER:
-        this.elOverlayTitle.textContent =
-          state.stabilityState === 'TIPPED' ? 'Cargo Tipped!' : 'Time Expired';
-        this.elOverlaySubtitle.textContent =
-          state.stabilityState === 'TIPPED'
-            ? `Balance lost at ${Math.round(state.balancePercent)}%. Keep the plumb-bob steady!`
-            : `Final score: ${state.score}. Try again to improve your accuracy.`;
+        if (state.failReason === 'COLLISION') {
+          this.elOverlayTitle.textContent = 'Obstacle Collision!';
+          this.elOverlaySubtitle.textContent =
+            'Your vessel struck a hazard and the cargo tipped. Switch lanes with Q/E to avoid rocks and buoys.';
+        } else if (state.stabilityState === 'TIPPED' || state.failReason === 'TIPPED') {
+          this.elOverlayTitle.textContent = 'Cargo Tipped!';
+          this.elOverlaySubtitle.textContent =
+            `Balance lost at ${Math.round(state.balancePercent)}%. Keep the plumb-bob steady!`;
+        } else {
+          this.elOverlayTitle.textContent = 'Time Expired';
+          this.elOverlaySubtitle.textContent =
+            `Final score: ${state.score}. Try again to improve your accuracy.`;
+        }
         this.elControlsHint.classList.add('hidden');
-        this.elBtnPrimary.textContent = 'Retry Route';
+        this.elBtnPrimary.textContent = 'Restart Level';
         this.elBtnRoutes.classList.remove('hidden');
         break;
     }
   }
-}
+};

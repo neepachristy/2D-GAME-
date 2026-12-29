@@ -1,11 +1,11 @@
-import { CONFIG } from './config.js';
-import { normalizeHeading, shortestAngleDiff, StabilityState } from './state.js';
-
 /**
- * Updates compass heading, inclinometer tilt, cargo stability/balance,
- * environmental drift, and lock-on progress.
+ * Physics simulation: compass heading, inclinometer tilt, cargo stability/balance,
+ * environmental drift, switchback cargo movement, and lock-on progress.
  */
-export function updatePhysics(state, input, dt) {
+window.App = window.App || {};
+
+window.App.updatePhysics = function updatePhysics(state, input, dt) {
+  const { CONFIG, normalizeHeading, shortestAngleDiff, StabilityState } = window.App;
   const { physics } = CONFIG;
 
   const headingDir = input.getHeadingInput();
@@ -30,8 +30,8 @@ export function updatePhysics(state, input, dt) {
   // Connect inclinometer angle & plumb-bob swing speed to cargo stability
   const absTilt = Math.abs(state.tilt);
   const swingSpeed = Math.abs(state.tiltVelocity);
-  const tiltStress = Math.max(0, absTilt - 18) * 1.15;     // drains above 18°
-  const swingStress = Math.max(0, swingSpeed - 20) * 0.35; // drains on rapid swings
+  const tiltStress = Math.max(0, absTilt - 18) * 1.15;
+  const swingStress = Math.max(0, swingSpeed - 20) * 0.35;
   const totalStress = tiltStress + swingStress;
 
   if (totalStress > 0) {
@@ -40,16 +40,49 @@ export function updatePhysics(state, input, dt) {
     state.balancePercent = Math.min(100, state.balancePercent + 18 * dt);
   }
 
+  if (state.collisionCooldown > 0) {
+    state.collisionCooldown = Math.max(0, state.collisionCooldown - dt);
+  }
+  if (state.shakeTime > 0) {
+    state.shakeTime = Math.max(0, state.shakeTime - dt);
+  }
+  if (state.hitFlash > 0) {
+    state.hitFlash = Math.max(0, state.hitFlash - dt * 2.4);
+  }
+
   // Classify cargo stability state
   if (state.balancePercent <= 0 || absTilt >= 44) {
     state.balancePercent = 0;
     state.stabilityState = StabilityState.TIPPED;
+    state.failReason = state.failReason || 'TIPPED';
   } else if (state.balancePercent < 45) {
     state.stabilityState = StabilityState.UNSTABLE;
   } else if (state.balancePercent < 75) {
     state.stabilityState = StabilityState.CAUTION;
   } else {
     state.stabilityState = StabilityState.STABLE;
+  }
+
+  // Obstacle collision detection along the switchback route
+  const level = window.App.getLevel(state.levelIndex);
+  if (level.obstacles && state.collisionCooldown <= 0 && state.stabilityState !== StabilityState.TIPPED) {
+    for (const obs of level.obstacles) {
+      if (obs.lane === state.lane && Math.abs(state.cargoProgress - obs.t) < 0.045) {
+        // Impact: jolt tilt, drain cargo balance, trigger shake & flash
+        const joltDir = state.tilt >= 0 ? 1 : -1;
+        state.tilt = Math.max(physics.tiltMin, Math.min(physics.tiltMax, state.tilt + joltDir * 14));
+        state.balancePercent = Math.max(0, state.balancePercent - 38);
+        state.shakeTime = 0.42;
+        state.hitFlash = 0.7;
+        state.collisionCooldown = 1.0;
+
+        if (state.balancePercent <= 0) {
+          state.stabilityState = StabilityState.TIPPED;
+          state.failReason = 'COLLISION';
+        }
+        break;
+      }
+    }
   }
 
   // Check tolerance zone
@@ -59,8 +92,7 @@ export function updatePhysics(state, input, dt) {
   state.inZone =
     headingError <= state.headingTolerance && tiltError <= state.tiltTolerance;
 
-  // Cargo movement along the switchback navigation route:
-  // Driven by W/S input, friction, and scaled by cargo balance stability.
+  // Cargo movement along the switchback navigation route
   const stabilitySpeedFactor =
     state.stabilityState === StabilityState.TIPPED
       ? 0
@@ -70,11 +102,11 @@ export function updatePhysics(state, input, dt) {
           ? 0.78
           : 1.0;
 
-  const baseRouteSpeed = 0.14; // normalized route progress per second
+  const baseRouteSpeed = 0.14;
   const targetCargoSpeed =
     headingDir !== 0
       ? headingDir * baseRouteSpeed * frictionMul * stabilitySpeedFactor
-      : 0.03 * stabilitySpeedFactor; // gentle forward drift along route
+      : 0.03 * stabilitySpeedFactor;
 
   const speedSmooth = 1 - Math.exp(-6 * dt);
   state.cargoSpeed += (targetCargoSpeed - state.cargoSpeed) * speedSmooth;
@@ -85,4 +117,4 @@ export function updatePhysics(state, input, dt) {
   } else {
     state.lockProgress = Math.max(0, state.lockProgress - (dt * physics.lockDecayRate) / physics.lockDuration);
   }
-}
+};

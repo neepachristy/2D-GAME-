@@ -7,7 +7,9 @@
  * - F: Toggle Friction (HIGH / LOW)
  * - Space: Primary overlay action
  */
-export class InputController {
+window.App = window.App || {};
+
+window.App.InputController = class InputController {
   constructor() {
     this.keys = new Set();
     this.onAction = null;
@@ -46,7 +48,6 @@ export class InputController {
     window.addEventListener('keyup', this._handleKeyUp);
   }
 
-  /** W / S movement (adjusts azimuth heading) */
   getHeadingInput() {
     let dir = 0;
     if (this.keys.has('KeyS')) dir -= 1;
@@ -54,7 +55,6 @@ export class InputController {
     return dir;
   }
 
-  /** Arrow Keys or A / D inclination */
   getTiltInput() {
     let dir = 0;
     if (this.keys.has('KeyA') || this.keys.has('ArrowLeft') || this.keys.has('ArrowDown')) dir -= 1;
@@ -66,4 +66,4 @@ export class InputController {
     window.removeEventListener('keydown', this._handleKeyDown);
     window.removeEventListener('keyup', this._handleKeyUp);
   }
-}
+};

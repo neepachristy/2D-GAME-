@@ -1,7 +1,8 @@
 /**
  * Central configuration constants for the 2D Compass Inclinometer game.
  */
-export const CONFIG = {
+window.App = window.App || {};
+window.App.CONFIG = {
   canvas: {
     width: 960,
     height: 540,

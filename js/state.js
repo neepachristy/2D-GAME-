@@ -1,7 +1,9 @@
 /**
- * Game state factory and helpers.
+ * Game state factory, enums, and angle helpers.
  */
-export const GameMode = {
+window.App = window.App || {};
+
+window.App.GameMode = {
   MENU: 'menu',
   LEVEL_SELECT: 'level_select',
   PLAYING: 'playing',
@@ -10,16 +12,16 @@ export const GameMode = {
   GAME_OVER: 'game_over',
 };
 
-export const StabilityState = {
+window.App.StabilityState = {
   STABLE: 'STABLE',
   CAUTION: 'CAUTION',
   UNSTABLE: 'UNSTABLE',
   TIPPED: 'TIPPED',
 };
 
-export function createInitialState() {
+window.App.createInitialState = function createInitialState() {
   return {
-    mode: GameMode.MENU,
+    mode: window.App.GameMode.MENU,
     levelIndex: 0,
     unlockedLevel: 0,     // highest unlocked level index (0-based)
     score: 0,
@@ -29,12 +31,16 @@ export function createInitialState() {
     headingVelocity: 0,
     tiltVelocity: 0,
     balancePercent: 100,  // 0..100 cargo stability
-    stabilityState: StabilityState.STABLE,
+    stabilityState: window.App.StabilityState.STABLE,
     lane: 1,              // 0 = PORT, 1 = CENTER, 2 = STARBOARD
     pathMode: 'DIRECT',   // 'DIRECT' | 'ALT'
     highFriction: true,   // F toggles HIGH / LOW friction
     cargoProgress: 0,     // 0..1 position along switchback route
     cargoSpeed: 0,        // current normalized speed along route
+    failReason: '',       // 'TIPPED' | 'COLLISION' | 'BOUNDARY' | 'TIMEOUT'
+    shakeTime: 0,         // screen shake timer on impact
+    hitFlash: 0,          // red impact flash alpha (0..1)
+    collisionCooldown: 0, // seconds before another hit registers
     targetHeading: 90,
     targetTilt: 15,
     headingTolerance: 8,
@@ -46,22 +52,22 @@ export function createInitialState() {
     audioEnabled: true,
     elapsed: 0,
   };
-}
+};
 
-export function normalizeHeading(deg) {
+window.App.normalizeHeading = function normalizeHeading(deg) {
   let result = deg % 360;
   if (result < 0) result += 360;
   return result;
-}
+};
 
-export function shortestAngleDiff(a, b) {
+window.App.shortestAngleDiff = function shortestAngleDiff(a, b) {
   let diff = ((b - a + 540) % 360) - 180;
   if (diff < -180) diff += 360;
   return diff;
-}
+};
 
-export function headingToCardinal(deg) {
+window.App.headingToCardinal = function headingToCardinal(deg) {
   const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
-  const idx = Math.round(normalizeHeading(deg) / 45) % 8;
+  const idx = Math.round(window.App.normalizeHeading(deg) / 45) % 8;
   return dirs[idx];
-}
+};

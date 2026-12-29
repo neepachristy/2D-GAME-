@@ -1,14 +1,12 @@
-import { drawNauticalChart } from './chart.js';
-import { CONFIG } from './config.js';
-import { shortestAngleDiff } from './state.js';
-
 /**
  * Full-screen responsive Canvas 2D renderer with:
  * - Dark navy nautical chart background
  * - Central rotating azimuth compass needle & degree angle indicators
  * - Responsive plumb-bob inclinometer positioned clear of the navigation route
  */
-export class Renderer {
+window.App = window.App || {};
+
+window.App.Renderer = class Renderer {
   constructor(canvas) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
@@ -38,7 +36,7 @@ export class Renderer {
 
     // Smooth compass needle
     const smooth = 1 - Math.exp(-14 * dt);
-    const headingDelta = shortestAngleDiff(this.visualHeading, state.heading);
+    const headingDelta = window.App.shortestAngleDiff(this.visualHeading, state.heading);
     this.visualHeading = (this.visualHeading + headingDelta * smooth + 360) % 360;
 
     // Spring-damped plumb-bob physics for responsive swing
@@ -54,8 +52,15 @@ export class Renderer {
 
     ctx.clearRect(0, 0, width, height);
 
+    ctx.save();
+    // Screen shake on obstacle collision / tipping
+    if (state.shakeTime > 0) {
+      const mag = state.shakeTime * 16;
+      ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+    }
+
     // 1. Nautical chart background
-    drawNauticalChart(ctx, width, height, this.animTime);
+    window.App.drawNauticalChart(ctx, width, height, this.animTime);
 
     // 2. Layout: central azimuth compass with unobstructed route,
     //    and plumb-bob inclinometer tucked cleanly to the right side
@@ -85,6 +90,14 @@ export class Renderer {
 
     // 6. Compact on-canvas keyboard controls & active mode pill (bottom-left above footer)
     this._drawControlsBar(ctx, state);
+
+    // Red impact flash overlay on collision
+    if (state.hitFlash > 0) {
+      ctx.fillStyle = `rgba(239, 68, 68, ${state.hitFlash * 0.35})`;
+      ctx.fillRect(0, 0, width, height);
+    }
+
+    ctx.restore();
   }
 
   /**
@@ -169,6 +182,36 @@ export class Renderer {
     ctx.stroke();
     ctx.restore();
 
+    // Draw nautical obstacles (rocks & buoys) along the switchback lanes
+    const level = window.App.getLevel(state.levelIndex);
+    if (level.obstacles) {
+      for (const obs of level.obstacles) {
+        const obsState = { ...state, lane: obs.lane };
+        const obsPts = this._getSwitchbackPoints(width, height, obsState);
+        const pos = this._samplePolyline(obsPts, obs.t);
+
+        ctx.save();
+        ctx.translate(pos.x, pos.y);
+        // Warning halo
+        ctx.beginPath();
+        ctx.arc(0, 0, 12, 0, Math.PI * 2);
+        ctx.fillStyle = obs.type === 'rock'
+          ? 'rgba(239, 68, 68, 0.22)'
+          : 'rgba(245, 158, 11, 0.24)';
+        ctx.fill();
+
+        // Obstacle icon
+        ctx.beginPath();
+        ctx.arc(0, 0, 6, 0, Math.PI * 2);
+        ctx.fillStyle = obs.type === 'rock' ? '#ef4444' : '#f59e0b';
+        ctx.fill();
+        ctx.strokeStyle = '#071220';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
     // Cargo vessel positioned along the switchback route
     const cargo = this._samplePolyline(pts, state.cargoProgress);
     const stabilityColor =
@@ -243,7 +286,7 @@ export class Renderer {
   }
 
   _drawRouteLine(ctx, cx, cy, r, state) {
-    const { colors } = CONFIG;
+    const { colors } = window.App.CONFIG;
     const targetRad = ((state.targetHeading - 90) * Math.PI) / 180;
     const outerLen = Math.max(this.width, this.height) * 0.55;
 
@@ -279,7 +322,7 @@ export class Renderer {
   }
 
   _drawCentralAzimuthCompass(ctx, cx, cy, r, state) {
-    const { colors } = CONFIG;
+    const { colors } = window.App.CONFIG;
     ctx.save();
     ctx.translate(cx, cy);
 
@@ -425,7 +468,7 @@ export class Renderer {
   }
 
   _drawPlumbBobInclinometer(ctx, cx, cy, r, state) {
-    const { colors } = CONFIG;
+    const { colors } = window.App.CONFIG;
     ctx.save();
     ctx.translate(cx, cy);
 
@@ -440,8 +483,8 @@ export class Renderer {
 
     // Bottom protractor arc (-45° to +45°)
     const arcR = r * 0.86;
-    const minRad = Math.PI * 0.5 - (CONFIG.physics.tiltMax * Math.PI) / 180;
-    const maxRad = Math.PI * 0.5 - (CONFIG.physics.tiltMin * Math.PI) / 180;
+    const minRad = Math.PI * 0.5 - (window.App.CONFIG.physics.tiltMax * Math.PI) / 180;
+    const maxRad = Math.PI * 0.5 - (window.App.CONFIG.physics.tiltMin * Math.PI) / 180;
 
     ctx.beginPath();
     ctx.arc(0, -r * 0.12, arcR, minRad, maxRad);
@@ -535,4 +578,4 @@ export class Renderer {
 
     ctx.restore();
   }
-}
+};

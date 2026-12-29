@@ -1,7 +1,9 @@
 /**
  * Lightweight Web Audio synthesizer for feedback cues.
  */
-export class AudioEngine {
+window.App = window.App || {};
+
+window.App.AudioEngine = class AudioEngine {
   constructor() {
     this.ctx = null;
     this.enabled = true;
@@ -48,4 +50,4 @@ export class AudioEngine {
     this.playTone(220, 0.25, 'sawtooth', 0.06);
     setTimeout(() => this.playTone(165, 0.35, 'sawtooth', 0.06), 160);
   }
-}
+};

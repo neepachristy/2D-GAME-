@@ -3,7 +3,7 @@
  * ocean gradients, bathymetric underwater contours, islands, coastlines,
  * lat/long grids, rhumb lines, and gold/turquoise compass decorations.
  */
-import { CONFIG } from './config.js';
+window.App = window.App || {};
 
 // Normalized island definitions (0..1 viewport coordinates)
 const ISLANDS = [
@@ -53,8 +53,8 @@ function traceOrganicShape(ctx, cx, cy, rx, ry, rot, seed, scale = 1) {
   ctx.closePath();
 }
 
-export function drawNauticalChart(ctx, width, height, animTime = 0) {
-  const { colors } = CONFIG;
+window.App.drawNauticalChart = function drawNauticalChart(ctx, width, height, animTime = 0) {
+  const { colors } = window.App.CONFIG;
 
   // 1. Deep navy ocean gradient
   const oceanGrad = ctx.createRadialGradient(
