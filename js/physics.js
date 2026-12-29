@@ -175,6 +175,7 @@ window.App.updatePhysics = function updatePhysics(state, input, dt) {
         state.hitFlash = 0.7;
         state.collisionCooldown = 1.0;
         state.combo = 0;
+        state.justCollided = true;
 
         if (state.balancePercent <= 0) {
           state.stabilityState = StabilityState.TIPPED;

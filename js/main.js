@@ -89,6 +89,19 @@
     }));
     state.totalCollectibles = state.collectibles.length;
     state.starsEarned = 0;
+    state.weatherState = 'CLEAR';
+    state.stormName = '';
+    state.stormIntensity = 0;
+    state.gustStrength = 0;
+    state.weatherTimer = 6;
+    state.highFriction = true;
+    state.frictionZoneActive = false;
+    state.lane = 1;
+    state.pathMode = 'DIRECT';
+    state.headingVelocity = 0;
+    state.tiltVelocity = 0;
+    state.justCollected = false;
+    state.justCollided = false;
   }
 
   function handlePrimaryAction() {
@@ -201,6 +214,10 @@
       if (state.justCollected) {
         state.justCollected = false;
         audio.playTone(660 + Math.min(state.combo, 6) * 55, 0.1, 'triangle', 0.08);
+      }
+      if (state.justCollided) {
+        state.justCollided = false;
+        audio.playCollision();
       }
 
       if (state.lockProgress >= 1) {
