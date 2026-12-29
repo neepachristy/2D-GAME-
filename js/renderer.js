@@ -1,3 +1,4 @@
+import { drawNauticalChart } from './chart.js';
 import { CONFIG } from './config.js';
 import { shortestAngleDiff } from './state.js';
 
@@ -48,21 +49,8 @@ export class Renderer {
 
     ctx.clearRect(0, 0, width, height);
 
-    // Full-screen ambient radial background
-    const bgGrad = ctx.createRadialGradient(
-      width * 0.5,
-      height * 0.45,
-      Math.min(width, height) * 0.1,
-      width * 0.5,
-      height * 0.5,
-      Math.max(width, height) * 0.75
-    );
-    bgGrad.addColorStop(0, '#132234');
-    bgGrad.addColorStop(1, '#070d14');
-    ctx.fillStyle = bgGrad;
-    ctx.fillRect(0, 0, width, height);
-
-    this._drawGrid(ctx, width, height);
+    // Dark navy nautical chart background with islands, contours & decorations
+    drawNauticalChart(ctx, width, height, this.animTime);
 
     // Responsive landscape layout calculation
     const topSafe = 86;
