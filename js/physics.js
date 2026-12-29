@@ -145,10 +145,19 @@ window.App.updatePhysics = function updatePhysics(state, input, dt) {
     state.stabilityState = StabilityState.STABLE;
   }
 
-  // Obstacle collision detection along the switchback route
+  // Rotating currents inside Tempest Crown
+  if (level.tempestEye) {
+    state.windDirection = normalizeHeading(state.windDirection + 28 * dt);
+    state.stormName = 'TEMPEST EYE';
+  }
+
+  // Obstacle collision detection along the switchback route (supports moving hazards)
   if (level.obstacles && state.collisionCooldown <= 0 && state.stabilityState !== StabilityState.TIPPED) {
     for (const obs of level.obstacles) {
-      if (obs.lane === state.lane && Math.abs(state.cargoProgress - obs.t) < 0.045) {
+      const obsT = obs.moving
+        ? obs.t + Math.sin(state.elapsed * obs.speed) * obs.range
+        : obs.t;
+      if (obs.lane === state.lane && Math.abs(state.cargoProgress - obsT) < 0.045) {
         // Impact: jolt tilt, drain cargo balance, trigger shake & flash
         const joltDir = state.tilt >= 0 ? 1 : -1;
         state.tilt = Math.max(physics.tiltMin, Math.min(physics.tiltMax, state.tilt + joltDir * 14));

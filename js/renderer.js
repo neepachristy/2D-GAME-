@@ -187,11 +187,27 @@ window.App.Renderer = class Renderer {
 
     // Draw nautical obstacles (rocks & buoys) along the switchback lanes
     const level = window.App.getLevel(state.levelIndex);
+    if (level.tempestEye) {
+      ctx.save();
+      ctx.translate(width * 0.5, height * 0.24);
+      for (let i = 0; i < 3; i++) {
+        ctx.beginPath();
+        ctx.arc(0, 0, 26 + i * 18, this.animTime * (1.2 - i * 0.25), this.animTime * (1.2 - i * 0.25) + Math.PI * 1.4);
+        ctx.strokeStyle = i === 0 ? 'rgba(239, 68, 68, 0.5)' : 'rgba(45, 212, 191, 0.35)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
     if (level.obstacles) {
       for (const obs of level.obstacles) {
         const obsState = { ...state, lane: obs.lane };
         const obsPts = this._getSwitchbackPoints(width, height, obsState);
-        const pos = this._samplePolyline(obsPts, obs.t);
+        const obsT = obs.moving
+          ? obs.t + Math.sin(this.animTime * obs.speed) * obs.range
+          : obs.t;
+        const pos = this._samplePolyline(obsPts, obsT);
 
         ctx.save();
         ctx.translate(pos.x, pos.y);
