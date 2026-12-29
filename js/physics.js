@@ -14,8 +14,22 @@ window.App.updatePhysics = function updatePhysics(state, input, dt) {
   const level = window.App.getLevel(state.levelIndex);
 
   // Respect level-specific tutorial locks (First Voyage: no storms, high friction)
+  // and alternating friction zones (Narrow Passages)
   if (level.lockHighFriction) {
     state.highFriction = true;
+  } else if (level.frictionZones) {
+    let inZoneOverride = false;
+    for (const z of level.frictionZones) {
+      if (state.cargoProgress >= z.start && state.cargoProgress <= z.end) {
+        state.highFriction = z.highFriction;
+        inZoneOverride = true;
+        break;
+      }
+    }
+    if (!inZoneOverride && state.frictionZoneActive) {
+      state.highFriction = true;
+    }
+    state.frictionZoneActive = inZoneOverride;
   }
 
   // Weather cycle: CLEAR -> WARNING -> ACTIVE -> CLEARING -> CLEAR
