@@ -133,10 +133,15 @@ window.App.UIController = class UIController {
         break;
       case GameMode.LEVEL_COMPLETE: {
         const starStr = '★'.repeat(state.starsEarned) + '☆'.repeat(3 - state.starsEarned);
-        this.elOverlayTitle.textContent = `Lock Confirmed! ${starStr}`;
-        this.elOverlaySubtitle.textContent = `${levelName} complete — Targets: ${state.collectedCount}/${state.totalCollectibles} | Score: ${state.score}.`;
+        const isFinal = state.levelIndex >= window.App.LEVELS.length - 1;
+        this.elOverlayTitle.textContent = isFinal
+          ? `Voyage Complete! ${starStr}`
+          : `Lock Confirmed! ${starStr}`;
+        this.elOverlaySubtitle.textContent = isFinal
+          ? `You conquered ${levelName} and mastered all 5 voyages! Targets: ${state.collectedCount}/${state.totalCollectibles} | Score: ${state.score}.`
+          : `${levelName} complete — Targets: ${state.collectedCount}/${state.totalCollectibles} | Score: ${state.score}.`;
         this.elControlsHint.classList.add('hidden');
-        this.elBtnPrimary.textContent = 'Next Level';
+        this.elBtnPrimary.textContent = isFinal ? 'Replay Tempest Crown' : 'Next Level';
         this.elBtnRoutes.classList.remove('hidden');
         break;
       }

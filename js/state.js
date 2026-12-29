@@ -51,6 +51,12 @@ window.App.createInitialState = function createInitialState() {
     totalCollectibles: 0,  // total targets in this level
     collectibles: [],      // runtime array of { t, lane, collected }
     starsEarned: 0,        // 1..3 stars on level complete
+    warningBanner: '',     // short advance warning text for active/incoming hazards
+    waveSurgeActive: false,
+    waveSurgeIntensity: 0,
+    waveSurgeTimer: 8,
+    fogOpacity: 0,
+    gateBonusGiven: {},    // tracks which timed gates awarded clean passage bonus
     targetHeading: 90,
     targetTilt: 15,
     headingTolerance: 8,

@@ -126,6 +126,52 @@ window.App.Renderer = class Renderer {
     // 7. Weather & wind indicator + storm streaks
     this._drawWeatherEffects(ctx, width, height, state);
 
+    // 8. Soft drifting fog overlay (scaled by level fogLevel)
+    if (state.fogOpacity > 0.01) {
+      ctx.save();
+      const fogGrad = ctx.createRadialGradient(
+        width * 0.5, height * 0.5, Math.min(width, height) * 0.12,
+        width * 0.5, height * 0.5, Math.max(width, height) * 0.72
+      );
+      fogGrad.addColorStop(0, `rgba(148, 179, 204, ${state.fogOpacity * 0.12})`);
+      fogGrad.addColorStop(1, `rgba(18, 36, 54, ${state.fogOpacity * 0.55})`);
+      ctx.fillStyle = fogGrad;
+      ctx.fillRect(0, 0, width, height);
+      ctx.restore();
+    }
+
+    // 9. Sweeping wave surge crest band
+    if (state.waveSurgeIntensity > 0.05) {
+      const waveX = ((this.animTime * 280) % (width + 200)) - 100;
+      ctx.save();
+      const wg = ctx.createLinearGradient(waveX - 60, 0, waveX + 60, 0);
+      wg.addColorStop(0, 'rgba(45, 212, 191, 0)');
+      wg.addColorStop(0.5, `rgba(186, 230, 253, ${0.22 * state.waveSurgeIntensity})`);
+      wg.addColorStop(1, 'rgba(45, 212, 191, 0)');
+      ctx.fillStyle = wg;
+      ctx.fillRect(waveX - 60, 0, 120, height);
+      ctx.restore();
+    }
+
+    // 10. Advance warning banner (top-center below HUD)
+    if (state.warningBanner) {
+      ctx.save();
+      ctx.font = 'bold 12px ui-monospace, monospace';
+      const tw = ctx.measureText(state.warningBanner).width + 30;
+      const bx = width * 0.5 - tw * 0.5;
+      const by = 92;
+      ctx.fillStyle = 'rgba(120, 30, 20, 0.85)';
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 1.5;
+      ctx.fillRect(bx, by, tw, 28);
+      ctx.strokeRect(bx, by, tw, 28);
+      ctx.fillStyle = '#fde68a';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(state.warningBanner, width * 0.5, by + 14);
+      ctx.restore();
+    }
+
     // Red impact flash overlay on collision
     if (state.hitFlash > 0) {
       ctx.fillStyle = `rgba(239, 68, 68, ${state.hitFlash * 0.35})`;
@@ -248,12 +294,90 @@ window.App.Renderer = class Renderer {
       ctx.restore();
     }
 
+    if (level.tidalZones) {
+      for (const tz of level.tidalZones) {
+        const tzPts = this._getSwitchbackPoints(width, height, { ...state, lane: tz.lane });
+        ctx.save();
+        ctx.beginPath();
+        for (let i = 0; i <= 14; i++) {
+          const t = tz.start + (i / 14) * (tz.end - tz.start);
+          const p = this._samplePolyline(tzPts, t);
+          if (i === 0) ctx.moveTo(p.x, p.y);
+          else ctx.lineTo(p.x, p.y);
+        }
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.28)';
+        ctx.lineWidth = 14;
+        ctx.lineCap = 'round';
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    if (level.collapsingBridges) {
+      for (const br of level.collapsingBridges) {
+        const bs = window.App.getBridgeState(br, state.elapsed || this.animTime);
+        const brPts = this._getSwitchbackPoints(width, height, { ...state, lane: br.lane });
+        ctx.save();
+        ctx.beginPath();
+        for (let i = 0; i <= 10; i++) {
+          const t = br.start + (i / 10) * (br.end - br.start);
+          const p = this._samplePolyline(brPts, t);
+          if (i === 0) ctx.moveTo(p.x, p.y);
+          else ctx.lineTo(p.x, p.y);
+        }
+        ctx.strokeStyle = bs === 'COLLAPSED'
+          ? 'rgba(239, 68, 68, 0.55)'
+          : bs === 'CRACKING'
+            ? 'rgba(245, 158, 11, 0.75)'
+            : 'rgba(212, 175, 55, 0.7)';
+        ctx.lineWidth = bs === 'COLLAPSED' ? 4 : 9;
+        ctx.setLineDash(bs === 'COLLAPSED' ? [4, 8] : []);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    if (level.whirlpools) {
+      for (const wp of level.whirlpools) {
+        const wpPts = this._getSwitchbackPoints(width, height, { ...state, lane: wp.lane });
+        const pos = this._samplePolyline(wpPts, wp.t);
+        ctx.save();
+        ctx.translate(pos.x, pos.y);
+        for (let i = 0; i < 2; i++) {
+          ctx.beginPath();
+          ctx.arc(0, 0, 12 + i * 7, this.animTime * 2.4 + i, this.animTime * 2.4 + i + Math.PI * 1.4);
+          ctx.strokeStyle = i === 0 ? 'rgba(167, 139, 250, 0.8)' : 'rgba(45, 212, 191, 0.5)';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+
+    if (level.timedGates) {
+      for (const gate of level.timedGates) {
+        const gs = window.App.getGateState(gate, state.elapsed || this.animTime);
+        const gPts = this._getSwitchbackPoints(width, height, { ...state, lane: gate.lane });
+        const pos = this._samplePolyline(gPts, gate.t);
+        ctx.save();
+        ctx.translate(pos.x, pos.y);
+        ctx.rotate(pos.angle + Math.PI * 0.5);
+        ctx.strokeStyle = gs === 'OPEN' ? '#22c55e' : gs === 'WARNING' ? '#f59e0b' : '#ef4444';
+        ctx.lineWidth = gs === 'OPEN' ? 2.5 : 5;
+        ctx.beginPath();
+        ctx.moveTo(-12, 0);
+        ctx.lineTo(12, 0);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
     if (level.obstacles) {
       for (const obs of level.obstacles) {
         const obsState = { ...state, lane: obs.lane };
         const obsPts = this._getSwitchbackPoints(width, height, obsState);
         const obsT = obs.moving
-          ? obs.t + Math.sin(this.animTime * obs.speed) * obs.range
+          ? obs.t + Math.sin((state.elapsed || 0) * obs.speed) * obs.range
           : obs.t;
         const pos = this._samplePolyline(obsPts, obsT);
 
@@ -261,16 +385,29 @@ window.App.Renderer = class Renderer {
         ctx.translate(pos.x, pos.y);
         // Warning halo
         ctx.beginPath();
-        ctx.arc(0, 0, 12, 0, Math.PI * 2);
-        ctx.fillStyle = obs.type === 'rock'
-          ? 'rgba(239, 68, 68, 0.22)'
-          : 'rgba(245, 158, 11, 0.24)';
+        ctx.arc(0, 0, obs.type === 'mine' ? 14 : 12, 0, Math.PI * 2);
+        ctx.fillStyle = obs.type === 'buoy'
+          ? 'rgba(245, 158, 11, 0.24)'
+          : 'rgba(239, 68, 68, 0.26)';
         ctx.fill();
 
-        // Obstacle icon
+        // Spikes for moving sea mines
+        if (obs.type === 'mine') {
+          ctx.strokeStyle = '#fca5a5';
+          ctx.lineWidth = 1.6;
+          for (let s = 0; s < 6; s++) {
+            const a = (s / 6) * Math.PI * 2 + this.animTime * 1.2;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(a) * 5, Math.sin(a) * 5);
+            ctx.lineTo(Math.cos(a) * 10, Math.sin(a) * 10);
+            ctx.stroke();
+          }
+        }
+
+        // Obstacle core icon
         ctx.beginPath();
         ctx.arc(0, 0, 6, 0, Math.PI * 2);
-        ctx.fillStyle = obs.type === 'rock' ? '#ef4444' : '#f59e0b';
+        ctx.fillStyle = obs.type === 'buoy' ? '#f59e0b' : obs.type === 'mine' ? '#b91c1c' : '#ef4444';
         ctx.fill();
         ctx.strokeStyle = '#071220';
         ctx.lineWidth = 1.5;

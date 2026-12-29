@@ -100,6 +100,13 @@
     state.pathMode = 'DIRECT';
     state.headingVelocity = 0;
     state.tiltVelocity = 0;
+    state.elapsed = 0;
+    state.warningBanner = '';
+    state.waveSurgeActive = false;
+    state.waveSurgeIntensity = 0;
+    state.waveSurgeTimer = 8;
+    state.fogOpacity = level.fogLevel || 0;
+    state.gateBonusGiven = {};
     state.justCollected = false;
     state.justCollided = false;
   }
@@ -114,7 +121,8 @@
     } else if (state.mode === GameMode.PAUSED) {
       state.mode = GameMode.PLAYING;
     } else if (state.mode === GameMode.LEVEL_COMPLETE) {
-      const nextIdx = (state.levelIndex + 1) % LEVELS.length;
+      const isFinal = state.levelIndex >= LEVELS.length - 1;
+      const nextIdx = isFinal ? state.levelIndex : state.levelIndex + 1;
       loadLevel(nextIdx);
       state.mode = GameMode.PLAYING;
     }
