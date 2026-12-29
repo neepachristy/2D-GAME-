@@ -92,6 +92,7 @@
   }
 
   function handlePrimaryAction() {
+    audio.startMusic();
     if (state.mode === GameMode.MENU) {
       state.mode = GameMode.LEVEL_SELECT;
     } else if (state.mode === GameMode.GAME_OVER) {
@@ -153,10 +154,38 @@
   });
 
   ui.elBtnAudio.addEventListener('click', () => {
-    audio.enabled = !audio.enabled;
+    audio.setEnabled(!audio.enabled);
     state.audioEnabled = audio.enabled;
+    if (audio.enabled) audio.startMusic();
     ui.updateHUD(state);
   });
+
+  // Audio volume sliders & settings popover
+  const elBtnAudioSettings = document.getElementById('btn-audio-settings');
+  const elAudioPopover = document.getElementById('audio-popover');
+  const elSliderMusic = document.getElementById('slider-music');
+  const elSliderSfx = document.getElementById('slider-sfx');
+
+  if (elSliderMusic) {
+    elSliderMusic.value = String(Math.round(audio.musicVolume * 100));
+    elSliderMusic.addEventListener('input', (e) => {
+      audio.setMusicVolume(Number(e.target.value) / 100);
+      audio.startMusic();
+    });
+  }
+  if (elSliderSfx) {
+    elSliderSfx.value = String(Math.round(audio.sfxVolume * 100));
+    elSliderSfx.addEventListener('input', (e) => {
+      audio.setSfxVolume(Number(e.target.value) / 100);
+      audio.playTone(520, 0.06, 'triangle', 0.07);
+    });
+  }
+  if (elBtnAudioSettings && elAudioPopover) {
+    elBtnAudioSettings.addEventListener('click', () => {
+      const open = elAudioPopover.style.display === 'flex';
+      elAudioPopover.style.display = open ? 'none' : 'flex';
+    });
+  }
 
   function resize() {
     renderer.resize();
@@ -241,6 +270,7 @@
   }
 
   window.addEventListener('resize', resize);
+  state.audioEnabled = audio.enabled;
   state.unlockedLevel = loadUnlockedLevel();
   state.bestStars = loadJsonArray(STARS_KEY);
   state.bestScores = loadJsonArray(SCORES_KEY);
