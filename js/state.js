@@ -1,0 +1,51 @@
+/**
+ * Game state factory and helpers.
+ */
+export const GameMode = {
+  MENU: 'menu',
+  PLAYING: 'playing',
+  PAUSED: 'paused',
+  LEVEL_COMPLETE: 'level_complete',
+  GAME_OVER: 'game_over',
+};
+
+export function createInitialState() {
+  return {
+    mode: GameMode.MENU,
+    levelIndex: 0,
+    score: 0,
+    timeRemaining: 30,
+    heading: 0,           // 0..359.99 deg
+    tilt: 0,              // -45..+45 deg
+    headingVelocity: 0,
+    tiltVelocity: 0,
+    targetHeading: 90,
+    targetTilt: 15,
+    headingTolerance: 8,
+    tiltTolerance: 4,
+    driftHeading: 0,
+    driftTilt: 0,
+    lockProgress: 0,      // 0..1
+    inZone: false,
+    audioEnabled: true,
+    elapsed: 0,
+  };
+}
+
+export function normalizeHeading(deg) {
+  let result = deg % 360;
+  if (result < 0) result += 360;
+  return result;
+}
+
+export function shortestAngleDiff(a, b) {
+  let diff = ((b - a + 540) % 360) - 180;
+  if (diff < -180) diff += 360;
+  return diff;
+}
+
+export function headingToCardinal(deg) {
+  const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+  const idx = Math.round(normalizeHeading(deg) / 45) % 8;
+  return dirs[idx];
+}
