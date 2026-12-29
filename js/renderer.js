@@ -71,7 +71,10 @@ export class Renderer {
     const inclinoX = Math.min(width - inclinoRadius - 32, compassX + compassRadius + inclinoRadius + 58);
     const inclinoY = centerY;
 
-    // 3. Draw navigation route line & active lane indicator
+    // 3. Draw switchback navigation route & animated cargo vessel
+    this._drawSwitchbackRoute(ctx, width, height, state);
+
+    // 4. Draw navigation route line & active lane indicator
     this._drawRouteLine(ctx, compassX, centerY, compassRadius, state);
 
     // 4. Draw central rotating azimuth compass & angle indicators
@@ -82,6 +85,133 @@ export class Renderer {
 
     // 6. Compact on-canvas keyboard controls & active mode pill (bottom-left above footer)
     this._drawControlsBar(ctx, state);
+  }
+
+  /**
+   * Computes a smooth switchback waypoint polyline across the chart
+   * and returns the cargo vessel's current position and tangent angle.
+   */
+  _getSwitchbackPoints(width, height, state) {
+    const laneOffsetY = (state.lane - 1) * 14;
+    const altShift = state.pathMode === 'ALT' ? 1 : 0;
+
+    const raw = [
+      { x: 0.08, y: 0.72 },
+      { x: 0.24, y: altShift ? 0.56 : 0.62 },
+      { x: 0.16, y: altShift ? 0.42 : 0.46 },
+      { x: 0.34, y: altShift ? 0.28 : 0.33 },
+      { x: 0.5, y: 0.24 },
+      { x: 0.66, y: altShift ? 0.32 : 0.28 },
+      { x: 0.78, y: altShift ? 0.52 : 0.46 },
+      { x: 0.88, y: altShift ? 0.66 : 0.58 },
+    ];
+
+    return raw.map((p) => ({
+      x: p.x * width,
+      y: p.y * height + laneOffsetY,
+    }));
+  }
+
+  _samplePolyline(pts, t) {
+    const segs = pts.length - 1;
+    const clamped = Math.max(0, Math.min(1, t));
+    const scaled = clamped * segs;
+    const idx = Math.min(segs - 1, Math.floor(scaled));
+    const localT = scaled - idx;
+    const a = pts[idx];
+    const b = pts[idx + 1];
+    return {
+      x: a.x + (b.x - a.x) * localT,
+      y: a.y + (b.y - a.y) * localT,
+      angle: Math.atan2(b.y - a.y, b.x - a.x),
+    };
+  }
+
+  _drawSwitchbackRoute(ctx, width, height, state) {
+    const pts = this._getSwitchbackPoints(width, height, state);
+
+    // Subtle track bed
+    ctx.save();
+    ctx.beginPath();
+    pts.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+    ctx.strokeStyle = 'rgba(11, 24, 41, 0.55)';
+    ctx.lineWidth = 10;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.stroke();
+
+    // Dashed active route line
+    ctx.setLineDash(state.pathMode === 'DIRECT' ? [10, 8] : [5, 9]);
+    ctx.lineDashOffset = -this.animTime * 20;
+    ctx.strokeStyle =
+      state.pathMode === 'DIRECT'
+        ? 'rgba(45, 212, 191, 0.55)'
+        : 'rgba(212, 175, 55, 0.6)';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    ctx.restore();
+
+    // Start & end markers
+    const start = pts[0];
+    const end = pts[pts.length - 1];
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(start.x, start.y, 5, 0, Math.PI * 2);
+    ctx.fillStyle = '#2dd4bf';
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(end.x, end.y, 7, 0, Math.PI * 2);
+    ctx.fillStyle = '#22c55e';
+    ctx.fill();
+    ctx.strokeStyle = '#d4af37';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.restore();
+
+    // Cargo vessel positioned along the switchback route
+    const cargo = this._samplePolyline(pts, state.cargoProgress);
+    const stabilityColor =
+      state.stabilityState === 'STABLE'
+        ? '#22c55e'
+        : state.stabilityState === 'CAUTION'
+          ? '#f59e0b'
+          : '#ef4444';
+
+    ctx.save();
+    ctx.translate(cargo.x, cargo.y);
+    ctx.rotate(cargo.angle + (this.visualTilt * Math.PI) / 180 * 0.25);
+
+    // Stability halo
+    ctx.beginPath();
+    ctx.arc(0, 0, 16, 0, Math.PI * 2);
+    ctx.fillStyle =
+      state.stabilityState === 'STABLE'
+        ? 'rgba(34, 197, 94, 0.16)'
+        : state.stabilityState === 'CAUTION'
+          ? 'rgba(245, 158, 11, 0.22)'
+          : 'rgba(239, 68, 68, 0.28)';
+    ctx.fill();
+
+    // Hull shape
+    ctx.beginPath();
+    ctx.moveTo(14, 0);
+    ctx.lineTo(4, -7);
+    ctx.lineTo(-12, -6);
+    ctx.lineTo(-10, 0);
+    ctx.lineTo(-12, 6);
+    ctx.lineTo(4, 7);
+    ctx.closePath();
+    ctx.fillStyle = '#d4af37';
+    ctx.fill();
+    ctx.strokeStyle = stabilityColor;
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+
+    // Cargo deck crate
+    ctx.fillStyle = '#2dd4bf';
+    ctx.fillRect(-5, -3.5, 8, 7);
+    ctx.restore();
   }
 
   _drawControlsBar(ctx, state) {

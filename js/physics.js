@@ -59,6 +59,27 @@ export function updatePhysics(state, input, dt) {
   state.inZone =
     headingError <= state.headingTolerance && tiltError <= state.tiltTolerance;
 
+  // Cargo movement along the switchback navigation route:
+  // Driven by W/S input, friction, and scaled by cargo balance stability.
+  const stabilitySpeedFactor =
+    state.stabilityState === StabilityState.TIPPED
+      ? 0
+      : state.stabilityState === StabilityState.UNSTABLE
+        ? 0.45
+        : state.stabilityState === StabilityState.CAUTION
+          ? 0.78
+          : 1.0;
+
+  const baseRouteSpeed = 0.14; // normalized route progress per second
+  const targetCargoSpeed =
+    headingDir !== 0
+      ? headingDir * baseRouteSpeed * frictionMul * stabilitySpeedFactor
+      : 0.03 * stabilitySpeedFactor; // gentle forward drift along route
+
+  const speedSmooth = 1 - Math.exp(-6 * dt);
+  state.cargoSpeed += (targetCargoSpeed - state.cargoSpeed) * speedSmooth;
+  state.cargoProgress = Math.max(0, Math.min(1, state.cargoProgress + state.cargoSpeed * dt));
+
   if (state.inZone && state.stabilityState !== StabilityState.TIPPED) {
     state.lockProgress = Math.min(1, state.lockProgress + dt / physics.lockDuration);
   } else {

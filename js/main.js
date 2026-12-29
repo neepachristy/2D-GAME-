@@ -48,6 +48,8 @@ function loadLevel(index) {
   state.inZone = false;
   state.balancePercent = 100;
   state.stabilityState = StabilityState.STABLE;
+  state.cargoProgress = 0;
+  state.cargoSpeed = 0;
 }
 
 function handlePrimaryAction() {

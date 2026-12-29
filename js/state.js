@@ -33,6 +33,8 @@ export function createInitialState() {
     lane: 1,              // 0 = PORT, 1 = CENTER, 2 = STARBOARD
     pathMode: 'DIRECT',   // 'DIRECT' | 'ALT'
     highFriction: true,   // F toggles HIGH / LOW friction
+    cargoProgress: 0,     // 0..1 position along switchback route
+    cargoSpeed: 0,        // current normalized speed along route
     targetHeading: 90,
     targetTilt: 15,
     headingTolerance: 8,
