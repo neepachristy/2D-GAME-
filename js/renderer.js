@@ -215,6 +215,32 @@ window.App.Renderer = class Renderer {
       }
     }
 
+    // Draw collectible targets (golden glowing stars) along the switchback lanes
+    if (state.collectibles) {
+      for (const item of state.collectibles) {
+        if (item.collected) continue;
+        const itemState = { ...state, lane: item.lane };
+        const itemPts = this._getSwitchbackPoints(width, height, itemState);
+        const pos = this._samplePolyline(itemPts, item.t);
+        const pulse = 1 + 0.16 * Math.sin(this.animTime * 5 + item.t * 10);
+
+        ctx.save();
+        ctx.translate(pos.x, pos.y);
+        ctx.scale(pulse, pulse);
+        ctx.beginPath();
+        ctx.arc(0, 0, 11, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(212, 175, 55, 0.25)';
+        ctx.fill();
+
+        ctx.fillStyle = '#f3d26c';
+        ctx.font = 'bold 14px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('★', 0, 1);
+        ctx.restore();
+      }
+    }
+
     // Cargo vessel positioned along the switchback route
     const cargo = this._samplePolyline(pts, state.cargoProgress);
     const stabilityColor =

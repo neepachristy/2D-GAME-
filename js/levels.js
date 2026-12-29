@@ -18,6 +18,11 @@ window.App.LEVELS = [
       { t: 0.36, lane: 0, type: 'buoy' },
       { t: 0.68, lane: 2, type: 'rock' },
     ],
+    collectibles: [
+      { t: 0.22, lane: 1 },
+      { t: 0.52, lane: 2 },
+      { t: 0.82, lane: 0 },
+    ],
   },
   {
     name: 'Ridge Survey',
@@ -33,6 +38,11 @@ window.App.LEVELS = [
       { t: 0.56, lane: 0, type: 'buoy' },
       { t: 0.78, lane: 2, type: 'rock' },
     ],
+    collectibles: [
+      { t: 0.18, lane: 0 },
+      { t: 0.44, lane: 2 },
+      { t: 0.68, lane: 1 },
+    ],
   },
   {
     name: 'Crosswind Bearing',
@@ -47,6 +57,12 @@ window.App.LEVELS = [
       { t: 0.24, lane: 2, type: 'rock' },
       { t: 0.48, lane: 1, type: 'buoy' },
       { t: 0.72, lane: 0, type: 'rock' },
+    ],
+    collectibles: [
+      { t: 0.16, lane: 1 },
+      { t: 0.38, lane: 0 },
+      { t: 0.62, lane: 2 },
+      { t: 0.85, lane: 1 },
     ],
   },
   {
@@ -64,6 +80,12 @@ window.App.LEVELS = [
       { t: 0.66, lane: 1, type: 'buoy' },
       { t: 0.84, lane: 0, type: 'rock' },
     ],
+    collectibles: [
+      { t: 0.15, lane: 2 },
+      { t: 0.35, lane: 1 },
+      { t: 0.56, lane: 0 },
+      { t: 0.78, lane: 2 },
+    ],
   },
   {
     name: 'Summit Lock',
@@ -79,6 +101,13 @@ window.App.LEVELS = [
       { t: 0.38, lane: 0, type: 'buoy' },
       { t: 0.58, lane: 2, type: 'rock' },
       { t: 0.76, lane: 1, type: 'rock' },
+    ],
+    collectibles: [
+      { t: 0.14, lane: 0 },
+      { t: 0.32, lane: 2 },
+      { t: 0.5, lane: 1 },
+      { t: 0.68, lane: 0 },
+      { t: 0.86, lane: 2 },
     ],
   },
 ];

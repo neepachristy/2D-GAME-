@@ -46,6 +46,11 @@ window.App.createInitialState = function createInitialState() {
     stormIntensity: 0,     // 0..1
     gustStrength: 0,       // 0..1
     weatherTimer: 6,       // seconds until next weather transition
+    combo: 0,              // collectible combo streak
+    collectedCount: 0,     // collected targets this level
+    totalCollectibles: 0,  // total targets in this level
+    collectibles: [],      // runtime array of { t, lane, collected }
+    starsEarned: 0,        // 1..3 stars on level complete
     targetHeading: 90,
     targetTilt: 15,
     headingTolerance: 8,

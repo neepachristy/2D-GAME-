@@ -123,11 +123,26 @@ window.App.updatePhysics = function updatePhysics(state, input, dt) {
         state.shakeTime = 0.42;
         state.hitFlash = 0.7;
         state.collisionCooldown = 1.0;
+        state.combo = 0;
 
         if (state.balancePercent <= 0) {
           state.stabilityState = StabilityState.TIPPED;
           state.failReason = 'COLLISION';
         }
+        break;
+      }
+    }
+  }
+
+  // Collectible target pickup & combo rewards
+  if (state.collectibles && state.stabilityState !== StabilityState.TIPPED) {
+    for (const item of state.collectibles) {
+      if (!item.collected && item.lane === state.lane && Math.abs(state.cargoProgress - item.t) < 0.05) {
+        item.collected = true;
+        state.collectedCount += 1;
+        state.combo += 1;
+        state.score += 50 * state.combo;
+        state.justCollected = true;
         break;
       }
     }

@@ -60,6 +60,15 @@
     state.shakeTime = 0;
     state.hitFlash = 0;
     state.collisionCooldown = 0;
+    state.combo = 0;
+    state.collectedCount = 0;
+    state.collectibles = (level.collectibles || []).map((c) => ({
+      t: c.t,
+      lane: c.lane,
+      collected: false,
+    }));
+    state.totalCollectibles = state.collectibles.length;
+    state.starsEarned = 0;
   }
 
   function handlePrimaryAction() {
@@ -140,9 +149,24 @@
       state.timeRemaining -= dt;
       updatePhysics(state, input, dt);
 
+      if (state.justCollected) {
+        state.justCollected = false;
+        audio.playTone(660 + Math.min(state.combo, 6) * 55, 0.1, 'triangle', 0.08);
+      }
+
       if (state.lockProgress >= 1) {
         const timeBonus = Math.round(state.timeRemaining * 10);
         state.score += 100 + Math.max(0, timeBonus);
+
+        // Compute 1..3 star rating based on targets collected & remaining time
+        const allCollected = state.totalCollectibles > 0 && state.collectedCount === state.totalCollectibles;
+        state.starsEarned = 1;
+        if (state.collectedCount >= Math.ceil(state.totalCollectibles * 0.5) || state.timeRemaining > 10) {
+          state.starsEarned = 2;
+        }
+        if (allCollected && state.balancePercent >= 50) {
+          state.starsEarned = 3;
+        }
 
         const nextUnlock = Math.min(LEVELS.length - 1, state.levelIndex + 1);
         if (nextUnlock > state.unlockedLevel) {

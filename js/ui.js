@@ -9,6 +9,8 @@ window.App.UIController = class UIController {
     this.elScore = document.getElementById('hud-score');
     this.elTargetHeading = document.getElementById('hud-target-heading');
     this.elTargetTilt = document.getElementById('hud-target-tilt');
+    this.elTargets = document.getElementById('hud-targets');
+    this.elCombo = document.getElementById('hud-combo');
     this.elTime = document.getElementById('hud-time');
 
     this.elReadoutHeading = document.getElementById('readout-heading');
@@ -41,6 +43,8 @@ window.App.UIController = class UIController {
     this.elTargetHeading.textContent = `${String(Math.round(state.targetHeading)).padStart(3, '0')}°`;
     const tiltPrefix = state.targetTilt > 0 ? '+' : '';
     this.elTargetTilt.textContent = `${tiltPrefix}${state.targetTilt.toFixed(0)}°`;
+    this.elTargets.textContent = `${state.collectedCount}/${state.totalCollectibles}`;
+    this.elCombo.textContent = `x${state.combo}`;
     this.elTime.textContent = `${Math.max(0, state.timeRemaining).toFixed(1)}s`;
 
     const hdg = Math.round(state.heading) % 360;
@@ -123,13 +127,15 @@ window.App.UIController = class UIController {
         this.elBtnPrimary.textContent = 'Resume';
         this.elBtnRoutes.classList.remove('hidden');
         break;
-      case GameMode.LEVEL_COMPLETE:
-        this.elOverlayTitle.textContent = 'Lock Confirmed!';
-        this.elOverlaySubtitle.textContent = `${levelName} complete. Current score: ${state.score}.`;
+      case GameMode.LEVEL_COMPLETE: {
+        const starStr = '★'.repeat(state.starsEarned) + '☆'.repeat(3 - state.starsEarned);
+        this.elOverlayTitle.textContent = `Lock Confirmed! ${starStr}`;
+        this.elOverlaySubtitle.textContent = `${levelName} complete — Targets: ${state.collectedCount}/${state.totalCollectibles} | Score: ${state.score}.`;
         this.elControlsHint.classList.add('hidden');
         this.elBtnPrimary.textContent = 'Next Level';
         this.elBtnRoutes.classList.remove('hidden');
         break;
+      }
       case GameMode.GAME_OVER:
         if (state.failReason === 'COLLISION') {
           this.elOverlayTitle.textContent = 'Obstacle Collision!';
