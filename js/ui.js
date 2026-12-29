@@ -1,7 +1,8 @@
+import { LEVELS } from './levels.js';
 import { GameMode, headingToCardinal } from './state.js';
 
 /**
- * DOM UI controller for HUD readouts and overlay screens.
+ * DOM UI controller for HUD readouts, title screen, level select, and overlays.
  */
 export class UIController {
   constructor() {
@@ -16,11 +17,21 @@ export class UIController {
     this.elReadoutLock = document.getElementById('readout-lock');
 
     this.elOverlay = document.getElementById('overlay');
+    this.elOverlayMain = document.getElementById('overlay-main');
     this.elOverlayTitle = document.getElementById('overlay-title');
     this.elOverlaySubtitle = document.getElementById('overlay-subtitle');
+    this.elControlsHint = document.getElementById('controls-hint');
     this.elBtnPrimary = document.getElementById('btn-primary');
+    this.elBtnRoutes = document.getElementById('btn-routes');
+
+    this.elLevelSelect = document.getElementById('level-select-screen');
+    this.elLevelGrid = document.getElementById('level-grid');
+    this.elBtnBackTitle = document.getElementById('btn-back-title');
+
     this.elBtnAudio = document.getElementById('btn-audio');
     this.elBtnPause = document.getElementById('btn-pause');
+
+    this.onSelectLevel = null;
   }
 
   updateHUD(state) {
@@ -40,6 +51,30 @@ export class UIController {
     this.elBtnAudio.textContent = state.audioEnabled ? '🔊' : '🔇';
   }
 
+  renderLevelSelect(unlockedLevel) {
+    this.elLevelGrid.innerHTML = '';
+    LEVELS.forEach((lvl, idx) => {
+      const unlocked = idx <= unlockedLevel;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `level-tile${unlocked ? '' : ' locked'}`;
+      btn.disabled = !unlocked;
+      btn.innerHTML = `
+        <span class="level-num">${idx + 1}</span>
+        <span class="level-name">${lvl.name}</span>
+        <span class="level-status">${unlocked ? 'Unlocked' : 'Locked'}</span>
+      `;
+      if (unlocked) {
+        btn.addEventListener('click', () => {
+          if (typeof this.onSelectLevel === 'function') {
+            this.onSelectLevel(idx);
+          }
+        });
+      }
+      this.elLevelGrid.appendChild(btn);
+    });
+  }
+
   updateOverlay(state, levelName = '') {
     if (state.mode === GameMode.PLAYING) {
       this.elOverlay.classList.add('hidden');
@@ -48,27 +83,44 @@ export class UIController {
 
     this.elOverlay.classList.remove('hidden');
 
+    if (state.mode === GameMode.LEVEL_SELECT) {
+      this.elOverlayMain.classList.add('hidden');
+      this.elLevelSelect.classList.remove('hidden');
+      this.renderLevelSelect(state.unlockedLevel);
+      return;
+    }
+
+    this.elLevelSelect.classList.add('hidden');
+    this.elOverlayMain.classList.remove('hidden');
+
     switch (state.mode) {
       case GameMode.MENU:
-        this.elOverlayTitle.textContent = 'Compass & Inclinometer';
-        this.elOverlaySubtitle.textContent =
-          'Align both the compass heading and inclinometer tilt with the target markers and hold steady to lock in.';
-        this.elBtnPrimary.textContent = 'Start Mission';
+        this.elOverlayTitle.textContent = 'AZIMUTH COMPASS NEEDLE INCLINOMETER';
+        this.elOverlaySubtitle.textContent = 'Navigate the Waters. Master the Balance.';
+        this.elControlsHint.classList.remove('hidden');
+        this.elBtnPrimary.textContent = 'ENTER ROUTE';
+        this.elBtnRoutes.classList.add('hidden');
         break;
       case GameMode.PAUSED:
         this.elOverlayTitle.textContent = 'Paused';
         this.elOverlaySubtitle.textContent = 'Mission on hold. Ready to resume?';
+        this.elControlsHint.classList.add('hidden');
         this.elBtnPrimary.textContent = 'Resume';
+        this.elBtnRoutes.classList.remove('hidden');
         break;
       case GameMode.LEVEL_COMPLETE:
-        this.elOverlayTitle.textContent = `Lock Confirmed!`;
+        this.elOverlayTitle.textContent = 'Lock Confirmed!';
         this.elOverlaySubtitle.textContent = `${levelName} complete. Current score: ${state.score}.`;
+        this.elControlsHint.classList.add('hidden');
         this.elBtnPrimary.textContent = 'Next Level';
+        this.elBtnRoutes.classList.remove('hidden');
         break;
       case GameMode.GAME_OVER:
         this.elOverlayTitle.textContent = 'Time Expired';
         this.elOverlaySubtitle.textContent = `Final score: ${state.score}. Try again to improve your accuracy.`;
-        this.elBtnPrimary.textContent = 'Restart';
+        this.elControlsHint.classList.add('hidden');
+        this.elBtnPrimary.textContent = 'Retry Route';
+        this.elBtnRoutes.classList.remove('hidden');
         break;
     }
   }

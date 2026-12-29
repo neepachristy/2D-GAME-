@@ -1,10 +1,12 @@
 import { AudioEngine } from './audio.js';
 import { InputController } from './input.js';
-import { getLevel } from './levels.js';
+import { getLevel, LEVELS } from './levels.js';
 import { updatePhysics } from './physics.js';
 import { Renderer } from './renderer.js';
 import { createInitialState, GameMode } from './state.js';
 import { UIController } from './ui.js';
+
+const STORAGE_KEY = 'azimuth_unlocked_level';
 
 const canvas = document.getElementById('game-canvas');
 const renderer = new Renderer(canvas);
@@ -14,6 +16,23 @@ const audio = new AudioEngine();
 
 let state = createInitialState();
 let lastTime = 0;
+
+function loadUnlockedLevel() {
+  try {
+    const saved = parseInt(localStorage.getItem(STORAGE_KEY) || '0', 10);
+    return Number.isFinite(saved) ? Math.max(0, Math.min(LEVELS.length - 1, saved)) : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function saveUnlockedLevel(index) {
+  try {
+    localStorage.setItem(STORAGE_KEY, String(index));
+  } catch {
+    // Ignore storage errors in restricted contexts
+  }
+}
 
 function loadLevel(index) {
   const level = getLevel(index);
@@ -30,23 +49,38 @@ function loadLevel(index) {
 }
 
 function handlePrimaryAction() {
-  if (state.mode === GameMode.MENU || state.mode === GameMode.GAME_OVER) {
-    state = createInitialState();
-    state.audioEnabled = audio.enabled;
-    loadLevel(0);
+  if (state.mode === GameMode.MENU) {
+    state.mode = GameMode.LEVEL_SELECT;
+  } else if (state.mode === GameMode.GAME_OVER) {
+    loadLevel(state.levelIndex);
     state.mode = GameMode.PLAYING;
   } else if (state.mode === GameMode.PAUSED) {
     state.mode = GameMode.PLAYING;
   } else if (state.mode === GameMode.LEVEL_COMPLETE) {
-    loadLevel(state.levelIndex + 1);
+    const nextIdx = (state.levelIndex + 1) % LEVELS.length;
+    loadLevel(nextIdx);
     state.mode = GameMode.PLAYING;
   }
   ui.updateOverlay(state, getLevel(state.levelIndex).name);
 }
 
 ui.elBtnPrimary.addEventListener('click', handlePrimaryAction);
+ui.elBtnRoutes.addEventListener('click', () => {
+  state.mode = GameMode.LEVEL_SELECT;
+  ui.updateOverlay(state, getLevel(state.levelIndex).name);
+});
+ui.elBtnBackTitle.addEventListener('click', () => {
+  state.mode = GameMode.MENU;
+  ui.updateOverlay(state, getLevel(state.levelIndex).name);
+});
+ui.onSelectLevel = (idx) => {
+  loadLevel(idx);
+  state.mode = GameMode.PLAYING;
+  ui.updateOverlay(state, getLevel(idx).name);
+};
+
 input.onAction = () => {
-  if (state.mode !== GameMode.PLAYING) {
+  if (state.mode !== GameMode.PLAYING && state.mode !== GameMode.LEVEL_SELECT) {
     handlePrimaryAction();
   }
 };
@@ -86,6 +120,14 @@ function update(dt) {
     if (state.lockProgress >= 1) {
       const timeBonus = Math.round(state.timeRemaining * 10);
       state.score += 100 + Math.max(0, timeBonus);
+
+      // Unlock next level
+      const nextUnlock = Math.min(LEVELS.length - 1, state.levelIndex + 1);
+      if (nextUnlock > state.unlockedLevel) {
+        state.unlockedLevel = nextUnlock;
+        saveUnlockedLevel(state.unlockedLevel);
+      }
+
       state.mode = GameMode.LEVEL_COMPLETE;
       audio.playLockSuccess();
       ui.updateOverlay(state, getLevel(state.levelIndex).name);
@@ -124,6 +166,7 @@ function gameLoop(now) {
 
 // Initialize
 window.addEventListener('resize', resize);
+state.unlockedLevel = loadUnlockedLevel();
 loadLevel(0);
 resize();
 ui.updateOverlay(state, getLevel(0).name);

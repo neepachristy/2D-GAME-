@@ -54,19 +54,32 @@
       </div>
     </footer>
 
-    <!-- Overlay: Start / Pause / Level Complete / Game Over -->
+    <!-- Overlay: Title / Level Select / Pause / Level Complete / Game Over -->
     <section class="overlay" id="overlay">
-      <div class="overlay-card">
-        <h1 id="overlay-title">Compass &amp; Inclinometer</h1>
-        <p id="overlay-subtitle">
-          Align both the compass heading and inclinometer tilt with the target markers and hold steady to lock in.
-        </p>
-        <div class="controls-hint">
+      <div class="overlay-card" id="overlay-main">
+        <div class="title-badge">NAUTICAL NAVIGATION</div>
+        <h1 id="overlay-title">AZIMUTH COMPASS NEEDLE INCLINOMETER</h1>
+        <p id="overlay-subtitle">Navigate the Waters. Master the Balance.</p>
+        <div class="controls-hint" id="controls-hint">
           <div><strong>← / →</strong> or <strong>A / D</strong>: Rotate Compass</div>
           <div><strong>↑ / ↓</strong> or <strong>W / S</strong>: Adjust Inclination</div>
           <div><strong>Space</strong>: Start / Next / Resume</div>
         </div>
-        <button id="btn-primary" class="btn-primary" type="button">Start Mission</button>
+        <div class="overlay-actions">
+          <button id="btn-primary" class="btn-primary" type="button">ENTER ROUTE</button>
+          <button id="btn-routes" class="btn-secondary hidden" type="button">Level Select</button>
+        </div>
+      </div>
+
+      <!-- Separate 5-Level Selection Screen -->
+      <div class="overlay-card level-select-card hidden" id="level-select-screen">
+        <div class="title-badge">ROUTE SELECTION</div>
+        <h2>Select Your Voyage</h2>
+        <p>Complete each route to unlock the next nautical bearing.</p>
+        <div class="level-grid" id="level-grid"></div>
+        <div class="overlay-actions">
+          <button id="btn-back-title" class="btn-secondary" type="button">Back to Title</button>
+        </div>
       </div>
     </section>
 

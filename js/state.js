@@ -3,6 +3,7 @@
  */
 export const GameMode = {
   MENU: 'menu',
+  LEVEL_SELECT: 'level_select',
   PLAYING: 'playing',
   PAUSED: 'paused',
   LEVEL_COMPLETE: 'level_complete',
@@ -13,6 +14,7 @@ export function createInitialState() {
   return {
     mode: GameMode.MENU,
     levelIndex: 0,
+    unlockedLevel: 0,     // highest unlocked level index (0-based)
     score: 0,
     timeRemaining: 30,
     heading: 0,           // 0..359.99 deg
