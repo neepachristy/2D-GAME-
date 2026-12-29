@@ -3,7 +3,10 @@ import { CONFIG } from './config.js';
 import { shortestAngleDiff } from './state.js';
 
 /**
- * Full-screen responsive Canvas 2D renderer with DPR scaling and smooth animations.
+ * Full-screen responsive Canvas 2D renderer with:
+ * - Dark navy nautical chart background
+ * - Central rotating azimuth compass needle & degree angle indicators
+ * - Responsive plumb-bob inclinometer positioned clear of the navigation route
  */
 export class Renderer {
   constructor(canvas) {
@@ -13,15 +16,13 @@ export class Renderer {
     this.height = 0;
     this.dpr = 1;
 
-    // Smoothed visual values for fluid needle & horizon motion
+    // Smoothed visual values for fluid needle & plumb-bob motion
     this.visualHeading = 0;
     this.visualTilt = 0;
+    this.bobVelocity = 0;
     this.animTime = 0;
   }
 
-  /**
-   * Resizes the canvas to fill the viewport at crisp device pixel ratio.
-   */
   resize() {
     this.dpr = Math.min(window.devicePixelRatio || 1, 2);
     this.width = window.innerWidth;
@@ -32,308 +33,337 @@ export class Renderer {
     this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
   }
 
-  /**
-   * Smoothly interpolates visual instrument angles toward the physics state.
-   */
   stepAnimation(state, dt) {
     this.animTime += dt;
+
+    // Smooth compass needle
     const smooth = 1 - Math.exp(-14 * dt);
     const headingDelta = shortestAngleDiff(this.visualHeading, state.heading);
     this.visualHeading = (this.visualHeading + headingDelta * smooth + 360) % 360;
-    this.visualTilt += (state.tilt - this.visualTilt) * smooth;
+
+    // Spring-damped plumb-bob physics for responsive swing
+    const stiffness = 65;
+    const damping = 9;
+    const accel = (state.tilt - this.visualTilt) * stiffness - this.bobVelocity * damping;
+    this.bobVelocity += accel * dt;
+    this.visualTilt += this.bobVelocity * dt;
   }
 
   render(state) {
     const { ctx, width, height } = this;
-    const { colors } = CONFIG;
 
     ctx.clearRect(0, 0, width, height);
 
-    // Dark navy nautical chart background with islands, contours & decorations
+    // 1. Nautical chart background
     drawNauticalChart(ctx, width, height, this.animTime);
 
-    // Responsive landscape layout calculation
+    // 2. Layout: central azimuth compass with unobstructed route,
+    //    and plumb-bob inclinometer tucked cleanly to the right side
     const topSafe = 86;
     const bottomSafe = 90;
-    const usableH = Math.max(200, height - topSafe - bottomSafe);
+    const usableH = Math.max(220, height - topSafe - bottomSafe);
     const centerY = topSafe + usableH * 0.5;
-    const maxRadiusByH = usableH * 0.41;
-    const maxRadiusByW = width * 0.19;
-    const radius = Math.max(85, Math.min(200, maxRadiusByH, maxRadiusByW));
+    const compassRadius = Math.max(96, Math.min(196, usableH * 0.43, width * 0.24));
+    const compassX = width * 0.5;
 
-    const gap = Math.min(width * 0.44, radius * 2.55);
-    const compassX = width * 0.5 - gap * 0.5;
-    const inclinoX = width * 0.5 + gap * 0.5;
+    // Plumb-bob inclinometer placed off-center to keep the main navigation route clear
+    const inclinoRadius = Math.max(66, Math.min(118, compassRadius * 0.62));
+    const inclinoX = Math.min(width - inclinoRadius - 32, compassX + compassRadius + inclinoRadius + 58);
+    const inclinoY = centerY;
 
-    this._drawCompass(ctx, compassX, centerY, radius, state);
-    this._drawInclinometer(ctx, inclinoX, centerY, radius, state);
-    this._drawCenterStatus(ctx, width * 0.5, centerY, Math.max(28, radius * 0.2), state);
+    // 3. Draw navigation route line from center along current target bearing
+    this._drawRouteLine(ctx, compassX, centerY, compassRadius, state);
 
-    // Subtle connecting horizon line between instruments
+    // 4. Draw central rotating azimuth compass & angle indicators
+    this._drawCentralAzimuthCompass(ctx, compassX, centerY, compassRadius, state);
+
+    // 5. Draw responsive plumb-bob inclinometer (clearly visible, never covers the route)
+    this._drawPlumbBobInclinometer(ctx, inclinoX, inclinoY, inclinoRadius, state);
+  }
+
+  _drawRouteLine(ctx, cx, cy, r, state) {
+    const { colors } = CONFIG;
+    const targetRad = ((state.targetHeading - 90) * Math.PI) / 180;
+    const outerLen = Math.max(this.width, this.height) * 0.55;
+
     ctx.save();
+    ctx.setLineDash([8, 8]);
+    ctx.lineDashOffset = -this.animTime * 22;
     ctx.strokeStyle = state.inZone
-      ? 'rgba(34, 197, 94, 0.35)'
-      : 'rgba(142, 160, 181, 0.12)';
+      ? 'rgba(34, 197, 94, 0.55)'
+      : 'rgba(45, 212, 191, 0.35)';
     ctx.lineWidth = 2;
-    ctx.setLineDash([6, 6]);
     ctx.beginPath();
-    ctx.moveTo(compassX + radius + 16, centerY);
-    ctx.lineTo(width * 0.5 - Math.max(28, radius * 0.2) - 8, centerY);
-    ctx.moveTo(width * 0.5 + Math.max(28, radius * 0.2) + 8, centerY);
-    ctx.lineTo(inclinoX - radius - 16, centerY);
+    ctx.moveTo(cx + Math.cos(targetRad) * (r + 18), cy + Math.sin(targetRad) * (r + 18));
+    ctx.lineTo(cx + Math.cos(targetRad) * outerLen, cy + Math.sin(targetRad) * outerLen);
     ctx.stroke();
     ctx.restore();
 
-    // Subtle bottom color legend text fallback
-    void colors;
-  }
-
-  _drawGrid(ctx, width, height) {
+    // Target bearing beacon marker on outer edge of compass ring
+    const bx = cx + Math.cos(targetRad) * (r + 22);
+    const by = cy + Math.sin(targetRad) * (r + 22);
     ctx.save();
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.045)';
-    ctx.lineWidth = 1;
-    const step = 48;
-    for (let x = 0; x <= width; x += step) {
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, height);
-      ctx.stroke();
-    }
-    for (let y = 0; y <= height; y += step) {
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(width, y);
-      ctx.stroke();
-    }
+    ctx.beginPath();
+    ctx.arc(bx, by, 5, 0, Math.PI * 2);
+    ctx.fillStyle = state.inZone ? colors.target : colors.turquoise;
+    ctx.fill();
     ctx.restore();
   }
 
-  _drawCompass(ctx, cx, cy, r, state) {
+  _drawCentralAzimuthCompass(ctx, cx, cy, r, state) {
     const { colors } = CONFIG;
     ctx.save();
     ctx.translate(cx, cy);
 
-    // Ambient lock glow pulse
+    // Subtle lock-on glow
     if (state.inZone) {
-      const pulse = 0.25 + 0.15 * Math.sin(this.animTime * 8);
+      const pulse = 0.22 + 0.14 * Math.sin(this.animTime * 8);
       ctx.beginPath();
       ctx.arc(0, 0, r + 24, 0, Math.PI * 2);
       ctx.fillStyle = `rgba(34, 197, 94, ${pulse})`;
       ctx.fill();
     }
 
-    // Outer bezel
+    // Outer brass/gold bezel ring (translucent inner face so chart stays visible)
     ctx.beginPath();
     ctx.arc(0, 0, r + 14, 0, Math.PI * 2);
-    ctx.fillStyle = colors.bezel;
+    ctx.fillStyle = 'rgba(11, 24, 41, 0.65)';
     ctx.fill();
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = state.inZone ? colors.target : colors.bezelHighlight;
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = state.inZone ? colors.target : colors.gold;
     ctx.stroke();
 
-    // Face
+    // Inner turquoise decorative ring
     ctx.beginPath();
     ctx.arc(0, 0, r, 0, Math.PI * 2);
-    ctx.fillStyle = colors.face;
-    ctx.fill();
+    ctx.strokeStyle = 'rgba(45, 212, 191, 0.45)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
 
-    // Target tolerance arc
+    // Target heading tolerance arc
     const targetRad = ((state.targetHeading - 90) * Math.PI) / 180;
     const tolRad = (state.headingTolerance * Math.PI) / 180;
     ctx.beginPath();
-    ctx.arc(0, 0, r - 10, targetRad - tolRad, targetRad + tolRad);
+    ctx.arc(0, 0, r - 9, targetRad - tolRad, targetRad + tolRad);
     ctx.strokeStyle = state.inZone ? colors.target : 'rgba(34, 197, 94, 0.55)';
-    ctx.lineWidth = Math.max(8, r * 0.08);
+    ctx.lineWidth = Math.max(8, r * 0.065);
     ctx.stroke();
 
-    // Tick marks & cardinal labels
-    for (let deg = 0; deg < 360; deg += 15) {
+    // Fine angle indicator ticks (every 5°, medium every 15°, major every 45°)
+    for (let deg = 0; deg < 360; deg += 5) {
       const rad = ((deg - 90) * Math.PI) / 180;
       const isCardinal = deg % 90 === 0;
       const isMajor = deg % 45 === 0;
-      const inner = isCardinal ? r * 0.82 : isMajor ? r * 0.86 : r * 0.91;
+      const isMed = deg % 15 === 0;
+      const inner = isCardinal
+        ? r * 0.8
+        : isMajor
+          ? r * 0.84
+          : isMed
+            ? r * 0.89
+            : r * 0.94;
 
       ctx.beginPath();
       ctx.moveTo(Math.cos(rad) * inner, Math.sin(rad) * inner);
-      ctx.lineTo(Math.cos(rad) * (r - 6), Math.sin(rad) * (r - 6));
-      ctx.strokeStyle = isMajor ? colors.tickMajor : colors.tick;
-      ctx.lineWidth = isCardinal ? 3 : isMajor ? 2 : 1;
+      ctx.lineTo(Math.cos(rad) * (r - 2), Math.sin(rad) * (r - 2));
+      ctx.strokeStyle = isCardinal
+        ? colors.gold
+        : isMajor
+          ? colors.tickMajor
+          : isMed
+            ? 'rgba(45, 212, 191, 0.7)'
+            : 'rgba(142, 160, 181, 0.35)';
+      ctx.lineWidth = isCardinal ? 2.8 : isMajor ? 2 : isMed ? 1.4 : 0.8;
       ctx.stroke();
 
+      // Numeric angle indicators every 30° (skip cardinals which get N/E/S/W)
       if (isCardinal) {
         const label = deg === 0 ? 'N' : deg === 90 ? 'E' : deg === 180 ? 'S' : 'W';
-        ctx.fillStyle = deg === 0 ? colors.danger : colors.text;
-        ctx.font = `bold ${Math.max(12, Math.round(r * 0.11))}px system-ui, sans-serif`;
+        ctx.fillStyle = deg === 0 ? colors.danger : colors.gold;
+        ctx.font = `bold ${Math.max(13, Math.round(r * 0.105))}px system-ui, sans-serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(label, Math.cos(rad) * (r * 0.72), Math.sin(rad) * (r * 0.72));
+        ctx.fillText(label, Math.cos(rad) * (r * 0.69), Math.sin(rad) * (r * 0.69));
+      } else if (deg % 30 === 0) {
+        ctx.fillStyle = 'rgba(226, 232, 240, 0.75)';
+        ctx.font = `${Math.max(9, Math.round(r * 0.058))}px ui-monospace, monospace`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`${deg}°`, Math.cos(rad) * (r * 0.74), Math.sin(rad) * (r * 0.74));
       }
     }
 
-    // Current heading needle (smoothed)
-    const headingRad = ((this.visualHeading - 90) * Math.PI) / 180;
-    ctx.save();
-    ctx.rotate(headingRad);
-
-    // North tip
+    // Lock progress arc around inner hub
+    const hubR = Math.max(22, r * 0.15);
     ctx.beginPath();
-    ctx.moveTo(r * 0.8, 0);
-    ctx.lineTo(-14, -r * 0.055);
-    ctx.lineTo(-7, 0);
-    ctx.lineTo(-14, r * 0.055);
-    ctx.closePath();
-    ctx.fillStyle = colors.compassAccent;
+    ctx.arc(0, 0, hubR, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(7, 18, 32, 0.9)';
     ctx.fill();
-
-    // South tail
-    ctx.beginPath();
-    ctx.moveTo(-r * 0.65, 0);
-    ctx.lineTo(-14, -r * 0.04);
-    ctx.lineTo(-7, 0);
-    ctx.lineTo(-14, r * 0.04);
-    ctx.closePath();
-    ctx.fillStyle = '#475569';
-    ctx.fill();
-    ctx.restore();
-
-    // Center cap
-    ctx.beginPath();
-    ctx.arc(0, 0, Math.max(5, r * 0.045), 0, Math.PI * 2);
-    ctx.fillStyle = colors.text;
-    ctx.fill();
-
-    // Label below
-    ctx.fillStyle = colors.muted;
-    ctx.font = '600 12px system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('COMPASS (HDG)', 0, r + 32);
-
-    ctx.restore();
-  }
-
-  _drawInclinometer(ctx, cx, cy, r, state) {
-    const { colors } = CONFIG;
-    ctx.save();
-    ctx.translate(cx, cy);
-
-    // Ambient lock glow pulse
-    if (state.inZone) {
-      const pulse = 0.25 + 0.15 * Math.sin(this.animTime * 8);
-      ctx.beginPath();
-      ctx.arc(0, 0, r + 24, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(34, 197, 94, ${pulse})`;
-      ctx.fill();
-    }
-
-    // Outer bezel
-    ctx.beginPath();
-    ctx.arc(0, 0, r + 14, 0, Math.PI * 2);
-    ctx.fillStyle = colors.bezel;
-    ctx.fill();
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = state.inZone ? colors.target : colors.bezelHighlight;
-    ctx.stroke();
-
-    // Clip face
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(0, 0, r, 0, Math.PI * 2);
-    ctx.fillStyle = colors.face;
-    ctx.fill();
-    ctx.clip();
-
-    // Pitch scale background (smoothed visual tilt)
-    const pxPerDeg = r * 0.02;
-    const offsetY = this.visualTilt * pxPerDeg;
-    ctx.strokeStyle = 'rgba(245, 158, 11, 0.28)';
-    ctx.fillStyle = colors.muted;
-    ctx.font = `${Math.max(10, Math.round(r * 0.068))}px ui-monospace, monospace`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-
-    for (let deg = -45; deg <= 45; deg += 10) {
-      const y = offsetY - deg * pxPerDeg;
-      ctx.beginPath();
-      ctx.moveTo(-r * 0.34, y);
-      ctx.lineTo(r * 0.34, y);
-      ctx.lineWidth = deg === 0 ? 2 : 1;
-      ctx.stroke();
-      ctx.fillText(`${deg}°`, -r * 0.48, y);
-      ctx.fillText(`${deg}°`, r * 0.48, y);
-    }
-
-    // Target inclination zone band
-    const targetY = offsetY - state.targetTilt * pxPerDeg;
-    const tolH = state.tiltTolerance * pxPerDeg;
-    ctx.fillStyle = state.inZone
-      ? 'rgba(34, 197, 94, 0.35)'
-      : 'rgba(34, 197, 94, 0.18)';
-    ctx.fillRect(-r, targetY - tolH, r * 2, tolH * 2);
-    ctx.strokeStyle = colors.target;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(-r, targetY);
-    ctx.lineTo(r, targetY);
-    ctx.stroke();
-
-    ctx.restore();
-
-    // Fixed horizon reference reticle
-    ctx.strokeStyle = colors.inclinometerAccent;
     ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(-r * 0.42, 0);
-    ctx.lineTo(-r * 0.12, 0);
-    ctx.moveTo(r * 0.12, 0);
-    ctx.lineTo(r * 0.42, 0);
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.arc(0, 0, Math.max(4, r * 0.03), 0, Math.PI * 2);
-    ctx.fillStyle = colors.inclinometerAccent;
-    ctx.fill();
-
-    // Label below
-    ctx.fillStyle = colors.muted;
-    ctx.font = '600 12px system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('INCLINOMETER (INC)', 0, r + 32);
-
-    ctx.restore();
-  }
-
-  _drawCenterStatus(ctx, cx, cy, ringRadius, state) {
-    const { colors } = CONFIG;
-    ctx.save();
-    ctx.translate(cx, cy);
-
-    ctx.beginPath();
-    ctx.arc(0, 0, ringRadius, 0, Math.PI * 2);
-    ctx.fillStyle = '#0f1721';
-    ctx.fill();
-    ctx.lineWidth = 4;
-    ctx.strokeStyle = '#1f2e3e';
+    ctx.strokeStyle = 'rgba(212, 175, 55, 0.25)';
     ctx.stroke();
 
     if (state.lockProgress > 0) {
       ctx.beginPath();
-      ctx.arc(
-        0,
-        0,
-        ringRadius,
-        -Math.PI / 2,
-        -Math.PI / 2 + state.lockProgress * Math.PI * 2
-      );
+      ctx.arc(0, 0, hubR, -Math.PI / 2, -Math.PI / 2 + state.lockProgress * Math.PI * 2);
       ctx.strokeStyle = colors.target;
-      ctx.lineWidth = 4;
+      ctx.lineWidth = 3.5;
       ctx.stroke();
     }
 
-    ctx.fillStyle = state.inZone ? colors.target : colors.muted;
-    ctx.font = `bold ${Math.max(10, Math.round(ringRadius * 0.34))}px ui-monospace, monospace`;
+    // Central rotating azimuth needle
+    const headingRad = ((this.visualHeading - 90) * Math.PI) / 180;
+    ctx.save();
+    ctx.rotate(headingRad);
+
+    // North-pointing turquoise/gold needle
+    ctx.beginPath();
+    ctx.moveTo(r * 0.84, 0);
+    ctx.lineTo(0, -r * 0.062);
+    ctx.lineTo(hubR * 0.55, 0);
+    ctx.lineTo(0, r * 0.062);
+    ctx.closePath();
+    ctx.fillStyle = colors.turquoise;
+    ctx.fill();
+    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = colors.gold;
+    ctx.stroke();
+
+    // South counterweight tail
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.66, 0);
+    ctx.lineTo(0, -r * 0.048);
+    ctx.lineTo(-hubR * 0.45, 0);
+    ctx.lineTo(0, r * 0.048);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(212, 175, 55, 0.55)';
+    ctx.fill();
+    ctx.restore();
+
+    // Center pivot readout
+    ctx.fillStyle = state.inZone ? colors.target : colors.gold;
+    ctx.font = `bold ${Math.max(10, Math.round(hubR * 0.42))}px ui-monospace, monospace`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(state.inZone ? 'LOCK' : 'SEEK', 0, 0);
+    ctx.fillText(state.inZone ? 'LOCK' : `${String(Math.round(this.visualHeading) % 360).padStart(3, '0')}°`, 0, 0);
+
+    // Subtle label below compass
+    ctx.fillStyle = colors.gold;
+    ctx.font = '700 11px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('AZIMUTH COMPASS', 0, r + 32);
+
+    ctx.restore();
+  }
+
+  _drawPlumbBobInclinometer(ctx, cx, cy, r, state) {
+    const { colors } = CONFIG;
+    ctx.save();
+    ctx.translate(cx, cy);
+
+    // Semi-transparent instrument housing so the chart remains visible behind it
+    ctx.beginPath();
+    ctx.arc(0, 0, r + 10, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(9, 22, 38, 0.78)';
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = state.inZone ? colors.target : colors.gold;
+    ctx.stroke();
+
+    // Bottom protractor arc (-45° to +45°)
+    const arcR = r * 0.86;
+    const minRad = Math.PI * 0.5 - (CONFIG.physics.tiltMax * Math.PI) / 180;
+    const maxRad = Math.PI * 0.5 - (CONFIG.physics.tiltMin * Math.PI) / 180;
+
+    ctx.beginPath();
+    ctx.arc(0, -r * 0.12, arcR, minRad, maxRad);
+    ctx.strokeStyle = 'rgba(45, 212, 191, 0.45)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Target inclination tolerance arc on the protractor
+    const pivotY = -r * 0.12;
+    const targetRad = Math.PI * 0.5 - (state.targetTilt * Math.PI) / 180;
+    const tolRad = (state.tiltTolerance * Math.PI) / 180;
+    ctx.beginPath();
+    ctx.arc(0, pivotY, arcR, targetRad - tolRad, targetRad + tolRad);
+    ctx.strokeStyle = state.inZone ? colors.target : 'rgba(34, 197, 94, 0.65)';
+    ctx.lineWidth = 9;
+    ctx.stroke();
+
+    // Angle tick marks along the protractor arc
+    for (let deg = -45; deg <= 45; deg += 15) {
+      const a = Math.PI * 0.5 - (deg * Math.PI) / 180;
+      const isZero = deg === 0;
+      const inner = isZero ? arcR - 14 : arcR - 9;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * inner, pivotY + Math.sin(a) * inner);
+      ctx.lineTo(Math.cos(a) * (arcR + 3), pivotY + Math.sin(a) * (arcR + 3));
+      ctx.strokeStyle = isZero ? colors.gold : 'rgba(226, 232, 240, 0.6)';
+      ctx.lineWidth = isZero ? 2 : 1.2;
+      ctx.stroke();
+
+      if (deg % 30 === 0 || isZero) {
+        ctx.fillStyle = isZero ? colors.gold : colors.muted;
+        ctx.font = `${Math.max(9, Math.round(r * 0.085))}px ui-monospace, monospace`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(
+          `${deg > 0 ? '+' : ''}${deg}°`,
+          Math.cos(a) * (arcR - 22),
+          pivotY + Math.sin(a) * (arcR - 22)
+        );
+      }
+    }
+
+    // Swinging plumb-bob cord & brass bob weight
+    const bobRad = Math.PI * 0.5 - (this.visualTilt * Math.PI) / 180;
+    const cordLen = arcR * 0.88;
+    const bobX = Math.cos(bobRad) * cordLen;
+    const bobY = pivotY + Math.sin(bobRad) * cordLen;
+
+    // Cord line
+    ctx.beginPath();
+    ctx.moveTo(0, pivotY);
+    ctx.lineTo(bobX, bobY);
+    ctx.strokeStyle = state.inZone ? colors.target : colors.turquoise;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Pivot pin
+    ctx.beginPath();
+    ctx.arc(0, pivotY, 4.5, 0, Math.PI * 2);
+    ctx.fillStyle = colors.gold;
+    ctx.fill();
+
+    // Plumb-bob teardrop weight
+    ctx.save();
+    ctx.translate(bobX, bobY);
+    ctx.rotate(bobRad - Math.PI * 0.5);
+    ctx.beginPath();
+    ctx.moveTo(0, 12);
+    ctx.lineTo(-7, -3);
+    ctx.arc(0, -3, 7, Math.PI, 0, false);
+    ctx.closePath();
+    ctx.fillStyle = state.inZone ? colors.target : colors.gold;
+    ctx.fill();
+    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = '#071220';
+    ctx.stroke();
+    ctx.restore();
+
+    // Digital inclination readout inside top half
+    const prefix = this.visualTilt >= 0 ? '+' : '';
+    ctx.fillStyle = state.inZone ? colors.target : colors.text;
+    ctx.font = `bold ${Math.max(11, Math.round(r * 0.14))}px ui-monospace, monospace`;
+    ctx.textAlign = 'center';
+    ctx.fillText(`${prefix}${this.visualTilt.toFixed(1)}°`, 0, -r * 0.45);
+
+    // Label below
+    ctx.fillStyle = colors.gold;
+    ctx.font = '700 11px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('PLUMB-BOB INC', 0, r + 26);
 
     ctx.restore();
   }
