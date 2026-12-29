@@ -6,22 +6,19 @@ window.App = window.App || {};
 
 window.App.LEVELS = [
   {
-    name: 'Calibration',
+    name: 'First Voyage',
     targetHeading: 90,
-    targetTilt: 12,
-    headingTolerance: 10,
-    tiltTolerance: 5,
-    timeLimit: 35,
+    targetTilt: 10,
+    headingTolerance: 14,
+    tiltTolerance: 7,
+    timeLimit: 45,
     driftHeading: 0,
     driftTilt: 0,
-    obstacles: [
-      { t: 0.36, lane: 0, type: 'buoy' },
-      { t: 0.68, lane: 2, type: 'rock' },
-    ],
+    disableStorms: true,
+    lockHighFriction: true,
+    obstacles: [],
     collectibles: [
-      { t: 0.22, lane: 1 },
-      { t: 0.52, lane: 2 },
-      { t: 0.82, lane: 0 },
+      { t: 0.5, lane: 1 },
     ],
   },
   {

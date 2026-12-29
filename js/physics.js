@@ -11,38 +11,51 @@ window.App.updatePhysics = function updatePhysics(state, input, dt) {
   const headingDir = input.getHeadingInput();
   const tiltDir = input.getTiltInput();
 
-  // Weather cycle: CLEAR -> WARNING -> ACTIVE -> CLEARING -> CLEAR
-  state.weatherTimer -= dt;
-  if (state.weatherTimer <= 0) {
-    if (state.weatherState === 'CLEAR') {
-      state.weatherState = 'WARNING';
-      state.weatherTimer = 4.5;
-      state.windDirection = normalizeHeading(state.windDirection + 55 + Math.random() * 90);
-    } else if (state.weatherState === 'WARNING') {
-      state.weatherState = 'ACTIVE';
-      state.weatherTimer = 7.5;
-    } else if (state.weatherState === 'ACTIVE') {
-      state.weatherState = 'CLEARING';
-      state.weatherTimer = 4.0;
-    } else {
-      state.weatherState = 'CLEAR';
-      state.weatherTimer = 6.5;
-    }
+  const level = window.App.getLevel(state.levelIndex);
+
+  // Respect level-specific tutorial locks (First Voyage: no storms, high friction)
+  if (level.lockHighFriction) {
+    state.highFriction = true;
   }
 
-  // Smooth storm intensity & periodic gusts
-  const targetIntensity =
-    state.weatherState === 'ACTIVE'
-      ? 1.0
-      : state.weatherState === 'WARNING'
-        ? 0.35
-        : state.weatherState === 'CLEARING'
-          ? 0.25
-          : 0.0;
-  state.stormIntensity += (targetIntensity - state.stormIntensity) * (1 - Math.exp(-1.5 * dt));
+  // Weather cycle: CLEAR -> WARNING -> ACTIVE -> CLEARING -> CLEAR
+  if (level.disableStorms) {
+    state.weatherState = 'CLEAR';
+    state.stormIntensity = 0;
+    state.gustStrength = 0;
+  } else {
+    state.weatherTimer -= dt;
+    if (state.weatherTimer <= 0) {
+      if (state.weatherState === 'CLEAR') {
+        state.weatherState = 'WARNING';
+        state.weatherTimer = 4.5;
+        state.windDirection = normalizeHeading(state.windDirection + 55 + Math.random() * 90);
+      } else if (state.weatherState === 'WARNING') {
+        state.weatherState = 'ACTIVE';
+        state.weatherTimer = 7.5;
+      } else if (state.weatherState === 'ACTIVE') {
+        state.weatherState = 'CLEARING';
+        state.weatherTimer = 4.0;
+      } else {
+        state.weatherState = 'CLEAR';
+        state.weatherTimer = 6.5;
+      }
+    }
 
-  const gustWave = Math.max(0, Math.sin(state.elapsed * 3.1) * Math.cos(state.elapsed * 1.7));
-  state.gustStrength = state.weatherState === 'ACTIVE' ? gustWave * state.stormIntensity : 0;
+    // Smooth storm intensity & periodic gusts
+    const targetIntensity =
+      state.weatherState === 'ACTIVE'
+        ? 1.0
+        : state.weatherState === 'WARNING'
+          ? 0.35
+          : state.weatherState === 'CLEARING'
+            ? 0.25
+            : 0.0;
+    state.stormIntensity += (targetIntensity - state.stormIntensity) * (1 - Math.exp(-1.5 * dt));
+
+    const gustWave = Math.max(0, Math.sin(state.elapsed * 3.1) * Math.cos(state.elapsed * 1.7));
+    state.gustStrength = state.weatherState === 'ACTIVE' ? gustWave * state.stormIntensity : 0;
+  }
 
   // Wind push vector projected onto tilt & heading
   const windRad = (state.windDirection * Math.PI) / 180;
@@ -112,7 +125,6 @@ window.App.updatePhysics = function updatePhysics(state, input, dt) {
   }
 
   // Obstacle collision detection along the switchback route
-  const level = window.App.getLevel(state.levelIndex);
   if (level.obstacles && state.collisionCooldown <= 0 && state.stabilityState !== StabilityState.TIPPED) {
     for (const obs of level.obstacles) {
       if (obs.lane === state.lane && Math.abs(state.cargoProgress - obs.t) < 0.045) {
