@@ -66,11 +66,18 @@ ui.elBtnAudio.addEventListener('click', () => {
   ui.updateHUD(state);
 });
 
-function tick(now) {
-  if (!lastTime) lastTime = now;
-  const dt = Math.min(0.05, (now - lastTime) / 1000);
-  lastTime = now;
+/**
+ * Resizes the full-screen canvas cleanly on viewport changes.
+ */
+function resize() {
+  renderer.resize();
+  render();
+}
 
+/**
+ * Advances simulation and smooth animations by dt seconds.
+ */
+function update(dt) {
   if (state.mode === GameMode.PLAYING) {
     state.elapsed += dt;
     state.timeRemaining -= dt;
@@ -90,13 +97,34 @@ function tick(now) {
     }
   }
 
-  renderer.render(state);
-  ui.updateHUD(state);
-  requestAnimationFrame(tick);
+  renderer.stepAnimation(state, dt);
 }
 
-// Initial draw
+/**
+ * Renders the current frame to the canvas and updates HUD readouts.
+ */
+function render() {
+  renderer.render(state);
+  ui.updateHUD(state);
+}
+
+/**
+ * Main animation loop powered by requestAnimationFrame.
+ */
+function gameLoop(now) {
+  if (!lastTime) lastTime = now;
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+
+  update(dt);
+  render();
+
+  requestAnimationFrame(gameLoop);
+}
+
+// Initialize
+window.addEventListener('resize', resize);
 loadLevel(0);
+resize();
 ui.updateOverlay(state, getLevel(0).name);
-ui.updateHUD(state);
-requestAnimationFrame(tick);
+requestAnimationFrame(gameLoop);

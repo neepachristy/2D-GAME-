@@ -1,7 +1,7 @@
 :root {
-  --bg: #0b1118;
-  --panel: #131c27;
-  --panel-border: #243242;
+  --bg: #070d14;
+  --panel: rgba(16, 25, 36, 0.78);
+  --panel-border: rgba(56, 86, 118, 0.45);
   --text: #e6edf3;
   --muted: #8ea0b5;
   --compass: #38bdf8;
@@ -21,45 +21,61 @@
 
 html,
 body {
+  width: 100%;
   height: 100%;
-  background: radial-gradient(circle at top, #132030 0%, var(--bg) 60%);
+  overflow: hidden;
+  background: var(--bg);
   color: var(--text);
   font-family: var(--font-sans);
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .app {
-  min-height: 100%;
-  max-width: 1040px;
-  margin: 0 auto;
-  padding: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+}
+
+#game-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  display: block;
 }
 
 .hud {
+  position: fixed;
+  top: 14px;
+  left: 16px;
+  right: 16px;
+  z-index: 5;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 12px 16px;
+  padding: 10px 18px;
   background: var(--panel);
+  backdrop-filter: blur(8px);
   border: 1px solid var(--panel-border);
   border-radius: var(--radius);
+  pointer-events: auto;
 }
 
 .hud-group {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  min-width: 82px;
+  min-width: 74px;
 }
 
 .hud-label {
-  font-size: 11px;
+  font-size: 10px;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.09em;
   color: var(--muted);
 }
 
@@ -87,7 +103,7 @@ body {
   height: 38px;
   border-radius: 8px;
   border: 1px solid var(--panel-border);
-  background: #1a2634;
+  background: rgba(26, 38, 52, 0.9);
   color: var(--text);
   font-size: 16px;
   cursor: pointer;
@@ -95,52 +111,38 @@ body {
 }
 
 .btn-icon:hover {
-  background: #233346;
+  background: rgba(35, 51, 70, 0.95);
   border-color: var(--compass);
 }
 
-.stage {
-  position: relative;
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  background: var(--panel);
-  border: 1px solid var(--panel-border);
-  border-radius: var(--radius);
-  padding: 16px;
-  overflow: hidden;
-}
-
-#game-canvas {
-  width: 100%;
-  height: auto;
-  display: block;
-  border-radius: 8px;
-  background: #0d151e;
-  border: 1px solid #1d2b3b;
-}
-
 .readouts {
+  position: fixed;
+  bottom: 14px;
+  left: 16px;
+  right: 16px;
+  z-index: 5;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: 1fr 1.2fr 1fr;
   gap: 12px;
+  pointer-events: none;
 }
 
 .readout-card {
-  background: #0f1721;
-  border: 1px solid #1f2e3e;
-  border-radius: 10px;
-  padding: 10px 14px;
+  background: var(--panel);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius);
+  padding: 10px 16px;
   display: flex;
   flex-direction: column;
+  justify-content: center;
   gap: 6px;
 }
 
 .readout-label {
-  font-size: 11px;
+  font-size: 10px;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.09em;
   color: var(--muted);
 }
 
@@ -154,28 +156,28 @@ body {
   width: 100%;
   height: 12px;
   border-radius: 999px;
-  background: #1c2938;
+  background: rgba(28, 41, 56, 0.9);
   overflow: hidden;
-  margin-top: 4px;
 }
 
 .progress-fill {
   width: 0%;
   height: 100%;
   background: linear-gradient(90deg, #16a34a, var(--lock));
-  transition: width 0.08s linear;
+  box-shadow: 0 0 12px rgba(34, 197, 94, 0.45);
+  transition: width 0.06s linear;
 }
 
 .overlay {
-  position: absolute;
+  position: fixed;
   inset: 0;
-  background: rgba(7, 11, 16, 0.8);
-  backdrop-filter: blur(4px);
+  background: rgba(5, 9, 14, 0.72);
+  backdrop-filter: blur(6px);
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 20px;
-  z-index: 10;
+  z-index: 20;
 }
 
 .overlay.hidden {
@@ -185,12 +187,12 @@ body {
 .overlay-card {
   max-width: 460px;
   width: 100%;
-  background: #131c27;
+  background: #111a24;
   border: 1px solid #2b3c50;
   border-radius: 16px;
   padding: 28px;
   text-align: center;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -208,7 +210,7 @@ body {
 }
 
 .controls-hint {
-  background: #0d151e;
+  background: #0b121a;
   border: 1px solid #1e2d3d;
   border-radius: 10px;
   padding: 12px;
@@ -221,7 +223,7 @@ body {
 
 .btn-primary {
   align-self: center;
-  padding: 12px 28px;
+  padding: 12px 30px;
   border: none;
   border-radius: 10px;
   background: linear-gradient(135deg, #0ea5e9, #2563eb);
@@ -240,18 +242,39 @@ body {
   transform: scale(0.98);
 }
 
-.footer {
-  display: flex;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px;
-  font-size: 12px;
-  color: var(--muted);
-  padding: 0 4px;
+.rotate-hint {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  background: rgba(7, 13, 20, 0.96);
+  color: var(--text);
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 24px;
+  font-size: 16px;
 }
 
-@media (max-width: 680px) {
+@media (orientation: portrait) and (max-width: 720px) {
+  .rotate-hint {
+    display: flex;
+  }
+}
+
+@media (max-height: 520px) {
+  .hud {
+    top: 8px;
+    padding: 6px 12px;
+  }
+  .hud-value,
+  .readout-value {
+    font-size: 15px;
+  }
   .readouts {
-    grid-template-columns: 1fr;
+    bottom: 8px;
+  }
+  .readout-card {
+    padding: 6px 12px;
   }
 }

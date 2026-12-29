@@ -2,12 +2,14 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>2D Compass Inclinometer</title>
   <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body>
   <div class="app">
+    <canvas id="game-canvas" aria-label="2D Compass and Inclinometer Instruments"></canvas>
+
     <header class="hud">
       <div class="hud-group">
         <span class="hud-label">Level</span>
@@ -35,47 +37,43 @@
       </div>
     </header>
 
-    <main class="stage">
-      <canvas id="game-canvas" width="960" height="540" aria-label="2D Compass and Inclinometer Instruments"></canvas>
-
-      <div class="readouts">
-        <div class="readout-card">
-          <span class="readout-label">Current Heading</span>
-          <span class="readout-value accent-compass" id="readout-heading">000° N</span>
-        </div>
-        <div class="readout-card">
-          <span class="readout-label">Current Inclination</span>
-          <span class="readout-value accent-inclinometer" id="readout-tilt">+0.0°</span>
-        </div>
-        <div class="readout-card">
-          <span class="readout-label">Lock Progress</span>
-          <div class="progress-bar">
-            <div class="progress-fill" id="readout-lock"></div>
-          </div>
+    <footer class="readouts">
+      <div class="readout-card">
+        <span class="readout-label">Current Heading</span>
+        <span class="readout-value accent-compass" id="readout-heading">000° N</span>
+      </div>
+      <div class="readout-card">
+        <span class="readout-label">Lock Progress</span>
+        <div class="progress-bar">
+          <div class="progress-fill" id="readout-lock"></div>
         </div>
       </div>
-
-      <!-- Overlay: Start / Pause / Level Complete / Game Over -->
-      <section class="overlay" id="overlay">
-        <div class="overlay-card">
-          <h1 id="overlay-title">Compass &amp; Inclinometer</h1>
-          <p id="overlay-subtitle">
-            Align both the compass heading and inclinometer tilt with the target markers and hold steady to lock in.
-          </p>
-          <div class="controls-hint">
-            <div><strong>← / →</strong> or <strong>A / D</strong>: Rotate Compass</div>
-            <div><strong>↑ / ↓</strong> or <strong>W / S</strong>: Adjust Inclination</div>
-            <div><strong>Space</strong>: Start / Next / Resume</div>
-          </div>
-          <button id="btn-primary" class="btn-primary" type="button">Start Mission</button>
-        </div>
-      </section>
-    </main>
-
-    <footer class="footer">
-      <span>Phase 1 Scaffold &mdash; Modular HTML / CSS / Vanilla JS</span>
-      <span>Tip: Hold steady inside the green tolerance zone to lock on.</span>
+      <div class="readout-card">
+        <span class="readout-label">Current Inclination</span>
+        <span class="readout-value accent-inclinometer" id="readout-tilt">+0.0°</span>
+      </div>
     </footer>
+
+    <!-- Overlay: Start / Pause / Level Complete / Game Over -->
+    <section class="overlay" id="overlay">
+      <div class="overlay-card">
+        <h1 id="overlay-title">Compass &amp; Inclinometer</h1>
+        <p id="overlay-subtitle">
+          Align both the compass heading and inclinometer tilt with the target markers and hold steady to lock in.
+        </p>
+        <div class="controls-hint">
+          <div><strong>← / →</strong> or <strong>A / D</strong>: Rotate Compass</div>
+          <div><strong>↑ / ↓</strong> or <strong>W / S</strong>: Adjust Inclination</div>
+          <div><strong>Space</strong>: Start / Next / Resume</div>
+        </div>
+        <button id="btn-primary" class="btn-primary" type="button">Start Mission</button>
+      </div>
+    </section>
+
+    <!-- Portrait orientation prompt for mobile/narrow viewports -->
+    <div class="rotate-hint" aria-hidden="true">
+      <p>Rotate your device to <strong>landscape</strong> for the best experience.</p>
+    </div>
   </div>
 
   <script type="module" src="js/main.js"></script>
