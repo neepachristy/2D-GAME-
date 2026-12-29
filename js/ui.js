@@ -15,6 +15,8 @@ export class UIController {
     this.elReadoutHeading = document.getElementById('readout-heading');
     this.elReadoutTilt = document.getElementById('readout-tilt');
     this.elReadoutLock = document.getElementById('readout-lock');
+    this.elReadoutBalance = document.getElementById('readout-balance');
+    this.elReadoutStability = document.getElementById('readout-stability');
 
     this.elOverlay = document.getElementById('overlay');
     this.elOverlayMain = document.getElementById('overlay-main');
@@ -47,6 +49,19 @@ export class UIController {
     const curPrefix = state.tilt > 0 ? '+' : '';
     this.elReadoutTilt.textContent = `${curPrefix}${state.tilt.toFixed(1)}°`;
     this.elReadoutLock.style.width = `${Math.round(state.lockProgress * 100)}%`;
+
+    const bal = Math.round(state.balancePercent);
+    this.elReadoutBalance.style.width = `${bal}%`;
+    this.elReadoutStability.textContent = `${state.stabilityState} (${bal}%)`;
+
+    const stateColor =
+      state.stabilityState === 'STABLE'
+        ? '#22c55e'
+        : state.stabilityState === 'CAUTION'
+          ? '#f59e0b'
+          : '#ef4444';
+    this.elReadoutStability.style.color = stateColor;
+    this.elReadoutBalance.style.background = stateColor;
 
     this.elBtnAudio.textContent = state.audioEnabled ? '🔊' : '🔇';
   }
@@ -116,8 +131,12 @@ export class UIController {
         this.elBtnRoutes.classList.remove('hidden');
         break;
       case GameMode.GAME_OVER:
-        this.elOverlayTitle.textContent = 'Time Expired';
-        this.elOverlaySubtitle.textContent = `Final score: ${state.score}. Try again to improve your accuracy.`;
+        this.elOverlayTitle.textContent =
+          state.stabilityState === 'TIPPED' ? 'Cargo Tipped!' : 'Time Expired';
+        this.elOverlaySubtitle.textContent =
+          state.stabilityState === 'TIPPED'
+            ? `Balance lost at ${Math.round(state.balancePercent)}%. Keep the plumb-bob steady!`
+            : `Final score: ${state.score}. Try again to improve your accuracy.`;
         this.elControlsHint.classList.add('hidden');
         this.elBtnPrimary.textContent = 'Retry Route';
         this.elBtnRoutes.classList.remove('hidden');

@@ -3,7 +3,7 @@ import { InputController } from './input.js';
 import { getLevel, LEVELS } from './levels.js';
 import { updatePhysics } from './physics.js';
 import { Renderer } from './renderer.js';
-import { createInitialState, GameMode } from './state.js';
+import { createInitialState, GameMode, StabilityState } from './state.js';
 import { UIController } from './ui.js';
 
 const STORAGE_KEY = 'azimuth_unlocked_level';
@@ -46,6 +46,8 @@ function loadLevel(index) {
   state.driftTilt = level.driftTilt;
   state.lockProgress = 0;
   state.inZone = false;
+  state.balancePercent = 100;
+  state.stabilityState = StabilityState.STABLE;
 }
 
 function handlePrimaryAction() {
@@ -130,6 +132,10 @@ function update(dt) {
 
       state.mode = GameMode.LEVEL_COMPLETE;
       audio.playLockSuccess();
+      ui.updateOverlay(state, getLevel(state.levelIndex).name);
+    } else if (state.stabilityState === StabilityState.TIPPED) {
+      state.mode = GameMode.GAME_OVER;
+      audio.playGameOver();
       ui.updateOverlay(state, getLevel(state.levelIndex).name);
     } else if (state.timeRemaining <= 0) {
       state.timeRemaining = 0;

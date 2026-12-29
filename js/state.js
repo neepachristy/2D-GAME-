@@ -10,6 +10,13 @@ export const GameMode = {
   GAME_OVER: 'game_over',
 };
 
+export const StabilityState = {
+  STABLE: 'STABLE',
+  CAUTION: 'CAUTION',
+  UNSTABLE: 'UNSTABLE',
+  TIPPED: 'TIPPED',
+};
+
 export function createInitialState() {
   return {
     mode: GameMode.MENU,
@@ -21,6 +28,8 @@ export function createInitialState() {
     tilt: 0,              // -45..+45 deg
     headingVelocity: 0,
     tiltVelocity: 0,
+    balancePercent: 100,  // 0..100 cargo stability
+    stabilityState: StabilityState.STABLE,
     targetHeading: 90,
     targetTilt: 15,
     headingTolerance: 8,
