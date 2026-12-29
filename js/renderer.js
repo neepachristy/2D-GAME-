@@ -71,7 +71,7 @@ export class Renderer {
     const inclinoX = Math.min(width - inclinoRadius - 32, compassX + compassRadius + inclinoRadius + 58);
     const inclinoY = centerY;
 
-    // 3. Draw navigation route line from center along current target bearing
+    // 3. Draw navigation route line & active lane indicator
     this._drawRouteLine(ctx, compassX, centerY, compassRadius, state);
 
     // 4. Draw central rotating azimuth compass & angle indicators
@@ -79,6 +79,37 @@ export class Renderer {
 
     // 5. Draw responsive plumb-bob inclinometer (clearly visible, never covers the route)
     this._drawPlumbBobInclinometer(ctx, inclinoX, inclinoY, inclinoRadius, state);
+
+    // 6. Compact on-canvas keyboard controls & active mode pill (bottom-left above footer)
+    this._drawControlsBar(ctx, state);
+  }
+
+  _drawControlsBar(ctx, state) {
+    const laneNames = ['PORT', 'CENTER', 'STARBOARD'];
+    const frictionLabel = state.highFriction ? 'HIGH' : 'LOW';
+    const x = 18;
+    const y = this.height - 108;
+
+    ctx.save();
+    ctx.font = '600 11px ui-monospace, monospace';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+
+    const statusText = `LANE[Q/E]: ${laneNames[state.lane]}  |  PATH[C]: ${state.pathMode}  |  FRICTION[F]: ${frictionLabel}`;
+    const keysText = `W/S: Move   A/D or Arrows: Tilt   Q/E: Lane   C: Path   F: Friction`;
+
+    ctx.fillStyle = 'rgba(7, 18, 32, 0.72)';
+    const boxW = Math.max(ctx.measureText(statusText).width, ctx.measureText(keysText).width) + 20;
+    ctx.fillRect(x, y - 22, boxW, 38);
+    ctx.strokeStyle = 'rgba(212, 175, 55, 0.3)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x, y - 22, boxW, 38);
+
+    ctx.fillStyle = '#2dd4bf';
+    ctx.fillText(statusText, x + 10, y - 10);
+    ctx.fillStyle = 'rgba(226, 232, 240, 0.78)';
+    ctx.fillText(keysText, x + 10, y + 6);
+    ctx.restore();
   }
 
   _drawRouteLine(ctx, cx, cy, r, state) {
@@ -87,15 +118,22 @@ export class Renderer {
     const outerLen = Math.max(this.width, this.height) * 0.55;
 
     ctx.save();
-    ctx.setLineDash([8, 8]);
-    ctx.lineDashOffset = -this.animTime * 22;
+    const perpRad = targetRad + Math.PI * 0.5;
+    const laneOffset = (state.lane - 1) * 18;
+    const ox = Math.cos(perpRad) * laneOffset;
+    const oy = Math.sin(perpRad) * laneOffset;
+
+    ctx.setLineDash(state.pathMode === 'DIRECT' ? [8, 8] : [4, 10]);
+    ctx.lineDashOffset = -this.animTime * (state.pathMode === 'DIRECT' ? 22 : 14);
     ctx.strokeStyle = state.inZone
       ? 'rgba(34, 197, 94, 0.55)'
-      : 'rgba(45, 212, 191, 0.35)';
+      : state.pathMode === 'DIRECT'
+        ? 'rgba(45, 212, 191, 0.35)'
+        : 'rgba(212, 175, 55, 0.45)';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(cx + Math.cos(targetRad) * (r + 18), cy + Math.sin(targetRad) * (r + 18));
-    ctx.lineTo(cx + Math.cos(targetRad) * outerLen, cy + Math.sin(targetRad) * outerLen);
+    ctx.moveTo(cx + ox + Math.cos(targetRad) * (r + 18), cy + oy + Math.sin(targetRad) * (r + 18));
+    ctx.lineTo(cx + ox + Math.cos(targetRad) * outerLen, cy + oy + Math.sin(targetRad) * outerLen);
     ctx.stroke();
     ctx.restore();
 

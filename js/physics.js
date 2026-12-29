@@ -11,12 +11,15 @@ export function updatePhysics(state, input, dt) {
   const headingDir = input.getHeadingInput();
   const tiltDir = input.getTiltInput();
 
+  // Friction multiplier: HIGH friction gives tighter control, LOW feels slick/drifty
+  const frictionMul = state.highFriction ? 1.0 : 1.38;
+
   // Apply player control + subtle sinusoidal drift
   const headingDrift = state.driftHeading * Math.sin(state.elapsed * 0.9);
   const tiltDrift = state.driftTilt * Math.cos(state.elapsed * 0.7);
 
-  state.headingVelocity = headingDir * physics.compassSpeed + headingDrift;
-  state.tiltVelocity = tiltDir * physics.tiltSpeed + tiltDrift;
+  state.headingVelocity = headingDir * physics.compassSpeed * frictionMul + headingDrift;
+  state.tiltVelocity = tiltDir * physics.tiltSpeed * frictionMul + tiltDrift;
 
   state.heading = normalizeHeading(state.heading + state.headingVelocity * dt);
   state.tilt = Math.max(

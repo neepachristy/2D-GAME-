@@ -30,6 +30,9 @@ export function createInitialState() {
     tiltVelocity: 0,
     balancePercent: 100,  // 0..100 cargo stability
     stabilityState: StabilityState.STABLE,
+    lane: 1,              // 0 = PORT, 1 = CENTER, 2 = STARBOARD
+    pathMode: 'DIRECT',   // 'DIRECT' | 'ALT'
+    highFriction: true,   // F toggles HIGH / LOW friction
     targetHeading: 90,
     targetTilt: 15,
     headingTolerance: 8,

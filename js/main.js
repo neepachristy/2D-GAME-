@@ -86,6 +86,21 @@ input.onAction = () => {
     handlePrimaryAction();
   }
 };
+input.onLaneChange = (delta) => {
+  if (state.mode !== GameMode.PLAYING) return;
+  state.lane = Math.max(0, Math.min(2, state.lane + delta));
+  audio.playTone(440 + state.lane * 80, 0.08, 'triangle', 0.06);
+};
+input.onPathToggle = () => {
+  if (state.mode !== GameMode.PLAYING) return;
+  state.pathMode = state.pathMode === 'DIRECT' ? 'ALT' : 'DIRECT';
+  audio.playTone(state.pathMode === 'DIRECT' ? 520 : 390, 0.09, 'sine', 0.06);
+};
+input.onFrictionToggle = () => {
+  if (state.mode !== GameMode.PLAYING) return;
+  state.highFriction = !state.highFriction;
+  audio.playTone(state.highFriction ? 320 : 620, 0.08, 'square', 0.04);
+};
 
 ui.elBtnPause.addEventListener('click', () => {
   if (state.mode === GameMode.PLAYING) {
