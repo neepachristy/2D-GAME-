@@ -11,15 +11,54 @@ window.App.updatePhysics = function updatePhysics(state, input, dt) {
   const headingDir = input.getHeadingInput();
   const tiltDir = input.getTiltInput();
 
+  // Weather cycle: CLEAR -> WARNING -> ACTIVE -> CLEARING -> CLEAR
+  state.weatherTimer -= dt;
+  if (state.weatherTimer <= 0) {
+    if (state.weatherState === 'CLEAR') {
+      state.weatherState = 'WARNING';
+      state.weatherTimer = 4.5;
+      state.windDirection = normalizeHeading(state.windDirection + 55 + Math.random() * 90);
+    } else if (state.weatherState === 'WARNING') {
+      state.weatherState = 'ACTIVE';
+      state.weatherTimer = 7.5;
+    } else if (state.weatherState === 'ACTIVE') {
+      state.weatherState = 'CLEARING';
+      state.weatherTimer = 4.0;
+    } else {
+      state.weatherState = 'CLEAR';
+      state.weatherTimer = 6.5;
+    }
+  }
+
+  // Smooth storm intensity & periodic gusts
+  const targetIntensity =
+    state.weatherState === 'ACTIVE'
+      ? 1.0
+      : state.weatherState === 'WARNING'
+        ? 0.35
+        : state.weatherState === 'CLEARING'
+          ? 0.25
+          : 0.0;
+  state.stormIntensity += (targetIntensity - state.stormIntensity) * (1 - Math.exp(-1.5 * dt));
+
+  const gustWave = Math.max(0, Math.sin(state.elapsed * 3.1) * Math.cos(state.elapsed * 1.7));
+  state.gustStrength = state.weatherState === 'ACTIVE' ? gustWave * state.stormIntensity : 0;
+
+  // Wind push vector projected onto tilt & heading
+  const windRad = (state.windDirection * Math.PI) / 180;
+  const windForce = (state.stormIntensity * 12 + state.gustStrength * 22);
+  const windTiltPush = Math.sin(windRad) * windForce;
+  const windHeadingPush = Math.cos(windRad) * windForce * 0.6;
+
   // Friction mode: HIGH FRICTION (controlled) vs ZERO FRICTION (slippery momentum)
   const isHighFriction = state.highFriction;
   const frictionMul = isHighFriction ? 1.0 : 1.45;
   const driftMul = isHighFriction ? 1.0 : 1.6;
   const velDamping = isHighFriction ? 1 - Math.exp(-12 * dt) : 1 - Math.exp(-1.4 * dt);
 
-  // Apply player control + drift with friction-dependent momentum carry-over
-  const headingDrift = state.driftHeading * driftMul * Math.sin(state.elapsed * 0.9);
-  const tiltDrift = state.driftTilt * driftMul * Math.cos(state.elapsed * 0.7);
+  // Apply player control + drift + weather forces
+  const headingDrift = state.driftHeading * driftMul * Math.sin(state.elapsed * 0.9) + windHeadingPush;
+  const tiltDrift = state.driftTilt * driftMul * Math.cos(state.elapsed * 0.7) + windTiltPush;
 
   const targetHeadingVel = headingDir * physics.compassSpeed * frictionMul + headingDrift;
   const targetTiltVel = tiltDir * physics.tiltSpeed * frictionMul + tiltDrift;
@@ -40,7 +79,8 @@ window.App.updatePhysics = function updatePhysics(state, input, dt) {
   const recoveryRate = isHighFriction ? 18 : 6;
   const tiltStress = Math.max(0, absTilt - 18) * 1.15 * stressMul;
   const swingStress = Math.max(0, swingSpeed - 20) * 0.35 * stressMul;
-  const totalStress = tiltStress + swingStress;
+  const gustStress = state.gustStrength * 9.5 * (isHighFriction ? 0.75 : 1.25);
+  const totalStress = tiltStress + swingStress + gustStress;
 
   if (totalStress > 0) {
     state.balancePercent = Math.max(0, state.balancePercent - totalStress * dt);

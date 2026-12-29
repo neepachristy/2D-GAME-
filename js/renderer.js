@@ -91,6 +91,9 @@ window.App.Renderer = class Renderer {
     // 6. Compact on-canvas keyboard controls & active mode pill (bottom-left above footer)
     this._drawControlsBar(ctx, state);
 
+    // 7. Weather & wind indicator + storm streaks
+    this._drawWeatherEffects(ctx, width, height, state);
+
     // Red impact flash overlay on collision
     if (state.hitFlash > 0) {
       ctx.fillStyle = `rgba(239, 68, 68, ${state.hitFlash * 0.35})`;
@@ -254,6 +257,85 @@ window.App.Renderer = class Renderer {
     // Cargo deck crate
     ctx.fillStyle = '#2dd4bf';
     ctx.fillRect(-5, -3.5, 8, 7);
+    ctx.restore();
+  }
+
+  _drawWeatherEffects(ctx, width, height, state) {
+    // Diagonal wind/storm streaks across the chart when stormIntensity > 0.05
+    if (state.stormIntensity > 0.05) {
+      const windRad = (state.windDirection * Math.PI) / 180;
+      const count = Math.round(14 + state.stormIntensity * 34);
+      const len = 18 + state.stormIntensity * 32 + state.gustStrength * 20;
+
+      ctx.save();
+      ctx.strokeStyle =
+        state.weatherState === 'ACTIVE'
+          ? `rgba(226, 232, 240, ${0.18 + state.gustStrength * 0.22})`
+          : `rgba(45, 212, 191, ${0.12 * state.stormIntensity})`;
+      ctx.lineWidth = 1.2;
+
+      for (let i = 0; i < count; i++) {
+        const px = ((i * 197 + this.animTime * (160 + state.stormIntensity * 260) * Math.cos(windRad)) % width + width) % width;
+        const py = ((i * 131 + this.animTime * (160 + state.stormIntensity * 260) * Math.sin(windRad)) % height + height) % height;
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+        ctx.lineTo(px + Math.cos(windRad) * len, py + Math.sin(windRad) * len);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Weather status badge (top-left below HUD)
+    const badgeX = 18;
+    const badgeY = 92;
+    const weatherColor =
+      state.weatherState === 'ACTIVE'
+        ? '#ef4444'
+        : state.weatherState === 'WARNING'
+          ? '#f59e0b'
+          : state.weatherState === 'CLEARING'
+            ? '#22c55e'
+            : '#2dd4bf';
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(7, 18, 32, 0.78)';
+    ctx.strokeStyle = weatherColor;
+    ctx.lineWidth = 1.2;
+    ctx.fillRect(badgeX, badgeY, 174, 48);
+    ctx.strokeRect(badgeX, badgeY, 174, 48);
+
+    // Wind compass arrow
+    const ax = badgeX + 26;
+    const ay = badgeY + 24;
+    ctx.save();
+    ctx.translate(ax, ay);
+    ctx.rotate((state.windDirection * Math.PI) / 180);
+    ctx.beginPath();
+    ctx.moveTo(11, 0);
+    ctx.lineTo(-7, -5);
+    ctx.lineTo(-4, 0);
+    ctx.lineTo(-7, 5);
+    ctx.closePath();
+    ctx.fillStyle = weatherColor;
+    ctx.fill();
+    ctx.restore();
+
+    ctx.fillStyle = weatherColor;
+    ctx.font = 'bold 11px ui-monospace, monospace';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`STORM: ${state.weatherState}`, badgeX + 48, badgeY + 15);
+
+    ctx.fillStyle = 'rgba(226, 232, 240, 0.8)';
+    ctx.font = '10px ui-monospace, monospace';
+    const pct = Math.round(state.stormIntensity * 100);
+    ctx.fillText(`WIND ${Math.round(state.windDirection)}°  ${pct}%`, badgeX + 48, badgeY + 30);
+
+    // Mini storm intensity bar
+    ctx.fillStyle = 'rgba(30, 41, 59, 0.9)';
+    ctx.fillRect(badgeX + 48, badgeY + 39, 114, 4);
+    ctx.fillStyle = weatherColor;
+    ctx.fillRect(badgeX + 48, badgeY + 39, 114 * state.stormIntensity, 4);
     ctx.restore();
   }
 

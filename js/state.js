@@ -41,6 +41,11 @@ window.App.createInitialState = function createInitialState() {
     shakeTime: 0,         // screen shake timer on impact
     hitFlash: 0,          // red impact flash alpha (0..1)
     collisionCooldown: 0, // seconds before another hit registers
+    weatherState: 'CLEAR', // 'CLEAR' | 'WARNING' | 'ACTIVE' | 'CLEARING'
+    windDirection: 90,     // degrees (0..359)
+    stormIntensity: 0,     // 0..1
+    gustStrength: 0,       // 0..1
+    weatherTimer: 6,       // seconds until next weather transition
     targetHeading: 90,
     targetTilt: 15,
     headingTolerance: 8,
