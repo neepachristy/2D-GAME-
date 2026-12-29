@@ -259,7 +259,7 @@ window.App.Renderer = class Renderer {
 
   _drawControlsBar(ctx, state) {
     const laneNames = ['PORT', 'CENTER', 'STARBOARD'];
-    const frictionLabel = state.highFriction ? 'HIGH' : 'LOW';
+    const frictionLabel = state.highFriction ? 'HIGH FRICTION' : 'ZERO FRICTION';
     const x = 18;
     const y = this.height - 108;
 
@@ -268,17 +268,19 @@ window.App.Renderer = class Renderer {
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
 
-    const statusText = `LANE[Q/E]: ${laneNames[state.lane]}  |  PATH[C]: ${state.pathMode}  |  FRICTION[F]: ${frictionLabel}`;
+    const statusText = `LANE[Q/E]: ${laneNames[state.lane]}  |  PATH[C]: ${state.pathMode}  |  [F]: ${frictionLabel}`;
     const keysText = `W/S: Move   A/D or Arrows: Tilt   Q/E: Lane   C: Path   F: Friction`;
 
     ctx.fillStyle = 'rgba(7, 18, 32, 0.72)';
     const boxW = Math.max(ctx.measureText(statusText).width, ctx.measureText(keysText).width) + 20;
     ctx.fillRect(x, y - 22, boxW, 38);
-    ctx.strokeStyle = 'rgba(212, 175, 55, 0.3)';
+    ctx.strokeStyle = state.highFriction
+      ? 'rgba(45, 212, 191, 0.35)'
+      : 'rgba(245, 158, 11, 0.55)';
     ctx.lineWidth = 1;
     ctx.strokeRect(x, y - 22, boxW, 38);
 
-    ctx.fillStyle = '#2dd4bf';
+    ctx.fillStyle = state.highFriction ? '#2dd4bf' : '#f59e0b';
     ctx.fillText(statusText, x + 10, y - 10);
     ctx.fillStyle = 'rgba(226, 232, 240, 0.78)';
     ctx.fillText(keysText, x + 10, y + 6);

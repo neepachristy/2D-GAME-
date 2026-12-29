@@ -11,15 +11,21 @@ window.App.updatePhysics = function updatePhysics(state, input, dt) {
   const headingDir = input.getHeadingInput();
   const tiltDir = input.getTiltInput();
 
-  // Friction multiplier: HIGH friction gives tighter control, LOW feels slick/drifty
-  const frictionMul = state.highFriction ? 1.0 : 1.38;
+  // Friction mode: HIGH FRICTION (controlled) vs ZERO FRICTION (slippery momentum)
+  const isHighFriction = state.highFriction;
+  const frictionMul = isHighFriction ? 1.0 : 1.45;
+  const driftMul = isHighFriction ? 1.0 : 1.6;
+  const velDamping = isHighFriction ? 1 - Math.exp(-12 * dt) : 1 - Math.exp(-1.4 * dt);
 
-  // Apply player control + subtle sinusoidal drift
-  const headingDrift = state.driftHeading * Math.sin(state.elapsed * 0.9);
-  const tiltDrift = state.driftTilt * Math.cos(state.elapsed * 0.7);
+  // Apply player control + drift with friction-dependent momentum carry-over
+  const headingDrift = state.driftHeading * driftMul * Math.sin(state.elapsed * 0.9);
+  const tiltDrift = state.driftTilt * driftMul * Math.cos(state.elapsed * 0.7);
 
-  state.headingVelocity = headingDir * physics.compassSpeed * frictionMul + headingDrift;
-  state.tiltVelocity = tiltDir * physics.tiltSpeed * frictionMul + tiltDrift;
+  const targetHeadingVel = headingDir * physics.compassSpeed * frictionMul + headingDrift;
+  const targetTiltVel = tiltDir * physics.tiltSpeed * frictionMul + tiltDrift;
+
+  state.headingVelocity += (targetHeadingVel - state.headingVelocity) * velDamping;
+  state.tiltVelocity += (targetTiltVel - state.tiltVelocity) * velDamping;
 
   state.heading = normalizeHeading(state.heading + state.headingVelocity * dt);
   state.tilt = Math.max(
@@ -27,17 +33,19 @@ window.App.updatePhysics = function updatePhysics(state, input, dt) {
     Math.min(physics.tiltMax, state.tilt + state.tiltVelocity * dt)
   );
 
-  // Connect inclinometer angle & plumb-bob swing speed to cargo stability
+  // Connect inclinometer angle, plumb-bob swing speed & friction mode to cargo stability
   const absTilt = Math.abs(state.tilt);
   const swingSpeed = Math.abs(state.tiltVelocity);
-  const tiltStress = Math.max(0, absTilt - 18) * 1.15;
-  const swingStress = Math.max(0, swingSpeed - 20) * 0.35;
+  const stressMul = isHighFriction ? 1.0 : 1.4;
+  const recoveryRate = isHighFriction ? 18 : 6;
+  const tiltStress = Math.max(0, absTilt - 18) * 1.15 * stressMul;
+  const swingStress = Math.max(0, swingSpeed - 20) * 0.35 * stressMul;
   const totalStress = tiltStress + swingStress;
 
   if (totalStress > 0) {
     state.balancePercent = Math.max(0, state.balancePercent - totalStress * dt);
   } else {
-    state.balancePercent = Math.min(100, state.balancePercent + 18 * dt);
+    state.balancePercent = Math.min(100, state.balancePercent + recoveryRate * dt);
   }
 
   if (state.collisionCooldown > 0) {
