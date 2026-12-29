@@ -436,29 +436,39 @@ window.App.Renderer = class Renderer {
     const laneNames = ['PORT', 'CENTER', 'STARBOARD'];
     const frictionLabel = state.highFriction ? 'HIGH FRICTION' : 'ZERO FRICTION';
     const x = 18;
-    const y = this.height - 108;
+    const y = this.height - 114;
 
     ctx.save();
-    ctx.font = '600 11px ui-monospace, monospace';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
 
-    const statusText = `LANE[Q/E]: ${laneNames[state.lane]}  |  PATH[C]: ${state.pathMode}  |  [F]: ${frictionLabel}`;
-    const keysText = `W/S: Move   A/D or Arrows: Tilt   Q/E: Lane   C: Path   F: Friction`;
+    ctx.font = '700 11px ui-monospace, monospace';
+    const statusText = `LANE [Q/E]: ${laneNames[state.lane]}   •   PATH [C]: ${state.pathMode}   •   [F]: ${frictionLabel}`;
+    ctx.font = '600 10.5px system-ui, -apple-system, sans-serif';
+    const keysText = `GUIDE:  W/S Movement   |   A/D or Arrows Inclination   |   Q/E Lane   |   C Path   |   F Friction`;
 
-    ctx.fillStyle = 'rgba(7, 18, 32, 0.72)';
-    const boxW = Math.max(ctx.measureText(statusText).width, ctx.measureText(keysText).width) + 20;
-    ctx.fillRect(x, y - 22, boxW, 38);
+    ctx.font = '700 11px ui-monospace, monospace';
+    const w1 = ctx.measureText(statusText).width;
+    ctx.font = '600 10.5px system-ui, -apple-system, sans-serif';
+    const w2 = ctx.measureText(keysText).width;
+    const boxW = Math.min(this.width - 36, Math.max(w1, w2) + 28);
+    const boxH = 44;
+
+    ctx.fillStyle = 'rgba(7, 18, 32, 0.84)';
     ctx.strokeStyle = state.highFriction
-      ? 'rgba(45, 212, 191, 0.35)'
-      : 'rgba(245, 158, 11, 0.55)';
-    ctx.lineWidth = 1;
-    ctx.strokeRect(x, y - 22, boxW, 38);
+      ? 'rgba(45, 212, 191, 0.4)'
+      : 'rgba(245, 158, 11, 0.6)';
+    ctx.lineWidth = 1.2;
+    ctx.fillRect(x, y - 24, boxW, boxH);
+    ctx.strokeRect(x, y - 24, boxW, boxH);
 
+    ctx.font = '700 11px ui-monospace, monospace';
     ctx.fillStyle = state.highFriction ? '#2dd4bf' : '#f59e0b';
-    ctx.fillText(statusText, x + 10, y - 10);
-    ctx.fillStyle = 'rgba(226, 232, 240, 0.78)';
-    ctx.fillText(keysText, x + 10, y + 6);
+    ctx.fillText(statusText, x + 14, y - 10);
+
+    ctx.font = '600 10.5px system-ui, -apple-system, sans-serif';
+    ctx.fillStyle = 'rgba(226, 232, 240, 0.88)';
+    ctx.fillText(keysText, x + 14, y + 8);
     ctx.restore();
   }
 
