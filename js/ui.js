@@ -69,10 +69,13 @@ window.App.UIController = class UIController {
     this.elBtnAudio.textContent = state.audioEnabled ? '🔊' : '🔇';
   }
 
-  renderLevelSelect(unlockedLevel) {
+  renderLevelSelect(unlockedLevel, bestStars = [], bestScores = []) {
     this.elLevelGrid.innerHTML = '';
     window.App.LEVELS.forEach((lvl, idx) => {
       const unlocked = idx <= unlockedLevel;
+      const stars = bestStars[idx] || 0;
+      const bestScore = bestScores[idx] || 0;
+      const starDisplay = stars > 0 ? '★'.repeat(stars) + '☆'.repeat(3 - stars) : '';
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = `level-tile${unlocked ? '' : ' locked'}`;
@@ -80,7 +83,8 @@ window.App.UIController = class UIController {
       btn.innerHTML = `
         <span class="level-num">${idx + 1}</span>
         <span class="level-name">${lvl.name}</span>
-        <span class="level-status">${unlocked ? 'Unlocked' : 'Locked'}</span>
+        <span class="level-status">${unlocked ? (starDisplay || 'Unlocked') : 'Locked'}</span>
+        ${unlocked && bestScore > 0 ? `<span class="level-name" style="color:#f3d26c;">Best: ${bestScore}</span>` : ''}
       `;
       if (unlocked) {
         btn.addEventListener('click', () => {
@@ -105,7 +109,7 @@ window.App.UIController = class UIController {
     if (state.mode === GameMode.LEVEL_SELECT) {
       this.elOverlayMain.classList.add('hidden');
       this.elLevelSelect.classList.remove('hidden');
-      this.renderLevelSelect(state.unlockedLevel);
+      this.renderLevelSelect(state.unlockedLevel, state.bestStars, state.bestScores);
       return;
     }
 

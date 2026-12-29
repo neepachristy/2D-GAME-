@@ -13,6 +13,26 @@
   } = window.App;
 
   const STORAGE_KEY = 'azimuth_unlocked_level';
+  const STARS_KEY = 'azimuth_best_stars';
+  const SCORES_KEY = 'azimuth_best_scores';
+
+  function loadJsonArray(key) {
+    try {
+      const raw = localStorage.getItem(key);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveJsonArray(key, arr) {
+    try {
+      localStorage.setItem(key, JSON.stringify(arr));
+    } catch {
+      // Ignore storage errors
+    }
+  }
 
   const canvas = document.getElementById('game-canvas');
   const renderer = new Renderer(canvas);
@@ -174,6 +194,18 @@
           saveUnlockedLevel(state.unlockedLevel);
         }
 
+        // Save best stars and best score for this level
+        if (!state.bestStars) state.bestStars = [];
+        if (!state.bestScores) state.bestScores = [];
+        if (state.starsEarned > (state.bestStars[state.levelIndex] || 0)) {
+          state.bestStars[state.levelIndex] = state.starsEarned;
+          saveJsonArray(STARS_KEY, state.bestStars);
+        }
+        if (state.score > (state.bestScores[state.levelIndex] || 0)) {
+          state.bestScores[state.levelIndex] = state.score;
+          saveJsonArray(SCORES_KEY, state.bestScores);
+        }
+
         state.mode = GameMode.LEVEL_COMPLETE;
         audio.playLockSuccess();
         ui.updateOverlay(state, getLevel(state.levelIndex).name);
@@ -210,6 +242,8 @@
 
   window.addEventListener('resize', resize);
   state.unlockedLevel = loadUnlockedLevel();
+  state.bestStars = loadJsonArray(STARS_KEY);
+  state.bestScores = loadJsonArray(SCORES_KEY);
   loadLevel(0);
   resize();
   ui.updateOverlay(state, getLevel(0).name);
