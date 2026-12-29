@@ -62,6 +62,38 @@ window.App.Renderer = class Renderer {
     // 1. Nautical chart background
     window.App.drawNauticalChart(ctx, width, height, this.animTime);
 
+    // Darker stormy ocean vignette during Tempest Crown
+    const activeLevel = window.App.getLevel(state.levelIndex);
+    if (activeLevel.tempestEye) {
+      const stormGrad = ctx.createRadialGradient(
+        width * 0.5, height * 0.24, 30,
+        width * 0.5, height * 0.5, Math.max(width, height) * 0.72
+      );
+      stormGrad.addColorStop(0, 'rgba(6, 20, 38, 0.22)');
+      stormGrad.addColorStop(1, 'rgba(1, 5, 14, 0.52)');
+      ctx.fillStyle = stormGrad;
+      ctx.fillRect(0, 0, width, height);
+
+      // Periodic subtle lightning bolt & flash
+      const boltCycle = this.animTime % 5.5;
+      if (boltCycle > 5.22 && boltCycle < 5.42) {
+        const bx = width * (0.28 + Math.floor(this.animTime / 5.5) % 3 * 0.22);
+        ctx.save();
+        ctx.fillStyle = 'rgba(224, 242, 254, 0.14)';
+        ctx.fillRect(0, 0, width, height);
+
+        ctx.strokeStyle = 'rgba(224, 242, 254, 0.85)';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(bx, 0);
+        ctx.lineTo(bx - 18, height * 0.14);
+        ctx.lineTo(bx + 12, height * 0.26);
+        ctx.lineTo(bx - 22, height * 0.42);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
     // 2. Layout: central azimuth compass with unobstructed route,
     //    and plumb-bob inclinometer tucked cleanly to the right side
     const topSafe = 86;
